@@ -38,6 +38,13 @@ public class TextOnly_AI_Chat_2 extends Module {
         .defaultValue(Arrays.asList("#"))
         .build()
     );
+    
+    private final Setting<List<String>> ignoreWords = sgGeneral.add(new StringListSetting.Builder()
+        .name("ignore-words")
+        .description("Words that trigger the AI response to be ignored.")
+        .defaultValue(Arrays.asList("[none]"))
+        .build()
+    );
 
     private final Setting<String> outputPrefix = sgGeneral.add(new StringSetting.Builder()
         .name("output-prefix")
@@ -114,6 +121,11 @@ public class TextOnly_AI_Chat_2 extends Module {
     }
 
     private void sendResponse(String response) {
+        
+        for (String ignore : ignoreWords.get()) {
+            if (!ignore.isEmpty() && response.contains(ignore)) return;
+        }
+        
         String prefix = outputPrefix.get();
 
         for (String line : response.split("\\R")) {
