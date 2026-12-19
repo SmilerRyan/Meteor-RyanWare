@@ -17,7 +17,7 @@ public abstract class TranslatableContentsOpSecMixin {
     )
     private String ryanware$blockMeteorKey(Language instance, String key) {
         if (Settings.hideMeteorTranslationKeys() && Settings.isMeteorKey(key)) {
-            OpSecLog.denied("translation key lookup", key);
+            OpSecLog.denied("translation", key);
             return key;
         }
         return instance.getOrDefault(key);
@@ -29,7 +29,7 @@ public abstract class TranslatableContentsOpSecMixin {
     )
     private String ryanware$blockMeteorKey(Language instance, String key, String fallback) {
         if (Settings.hideMeteorTranslationKeys() && Settings.isMeteorKey(key)) {
-            OpSecLog.denied("translation key lookup", key);
+            OpSecLog.denied("translation", key);
             return fallback;
         }
         return instance.getOrDefault(key, fallback);

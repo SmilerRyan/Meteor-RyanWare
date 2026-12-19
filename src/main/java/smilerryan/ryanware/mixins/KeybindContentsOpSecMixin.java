@@ -25,7 +25,7 @@ public abstract class KeybindContentsOpSecMixin {
     )
     private Object ryanware$blockMeteorKeybind(Supplier<?> supplier) {
         if (Settings.hideMeteorTranslationKeys() && Settings.isMeteorKey(name)) {
-            OpSecLog.denied("keybind lookup", name);
+            OpSecLog.denied("keybind", name);
             return Component.literal(name);
         }
         return supplier.get();

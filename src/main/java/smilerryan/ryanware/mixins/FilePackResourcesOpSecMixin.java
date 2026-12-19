@@ -26,7 +26,7 @@ public abstract class FilePackResourcesOpSecMixin {
         if (id == null) return false;
         if (!Settings.isMeteorKey(id.getNamespace())) return false;
         if (!id.getPath().startsWith("shaders/")) return false;
-        OpSecLog.denied("shader override", id.getNamespace() + ":" + id.getPath());
+        OpSecLog.denied("shader", id.getNamespace() + ":" + id.getPath());
         return true;
     }
 

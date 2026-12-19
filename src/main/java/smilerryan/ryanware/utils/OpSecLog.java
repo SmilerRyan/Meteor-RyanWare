@@ -1,9 +1,9 @@
 package smilerryan.ryanware.utils;
 
 import meteordevelopment.meteorclient.events.world.TickEvent;
+import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 
 import java.util.Queue;
 import java.util.Set;
@@ -14,8 +14,10 @@ public final class OpSecLog {
 
     public static final OpSecLog INSTANCE = new OpSecLog();
 
+    private record Entry(String type, String name) {}
+
     private static final Set<String> logged = ConcurrentHashMap.newKeySet();
-    private static final Queue<String> pending = new ConcurrentLinkedQueue<>();
+    private static final Queue<Entry> pending = new ConcurrentLinkedQueue<>();
 
     private OpSecLog() {}
 
@@ -23,7 +25,7 @@ public final class OpSecLog {
         String key = type + "|" + name;
         if (!logged.add(key)) return;
         if (logged.size() > 500) logged.clear();
-        pending.add("[RyanWare] Denied server " + type + ": " + name);
+        pending.add(new Entry(type, name));
         flush();
     }
 
@@ -33,9 +35,9 @@ public final class OpSecLog {
         if (mc == null) return;
         mc.execute(() -> {
             if (mc.player == null) return;
-            String msg;
-            while ((msg = pending.poll()) != null) {
-                mc.player.sendSystemMessage(Component.literal(msg));
+            Entry e;
+            while ((e = pending.poll()) != null) {
+                ChatUtils.infoPrefix("RyanWare Settings", "Denied %s: %s", e.type(), e.name());
             }
         });
     }
