@@ -31,6 +31,9 @@ Many modules are experimental, educational or server dependent.<br>
 You are responsible for any usage, including server bans, use it responsibly.<br>
 Using its features on servers that give you any advantage could be considered cheating.
 
+## If you're looking for RyanWare for 1.21.11
+Please use [this fork](https://github.com/piolunson/good-version-ryanware) by piolunson. This is a seperate continuation project, if it's falling behind or there are problems with it that don't appear in original ryanware make an issue THERE, it is not planned to have any differences from the current source other than recreating for for that version of the game.
+
 ---
 
 <b id="installation"></b>
