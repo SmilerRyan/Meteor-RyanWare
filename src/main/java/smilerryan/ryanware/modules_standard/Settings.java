@@ -43,6 +43,28 @@ public class Settings extends Module {
             .defaultValue(true)
             .build()
     );
+
+    public enum DragClickMode {
+        DISABLED,
+        WHEN_HOLDING_SHIFT,
+        WHEN_NOT_HOLDING_SHIFT,
+        ALWAYS
+    }
+
+    public final Setting<DragClickMode> s_DragClickMove = sg_General.add(
+        new EnumSetting.Builder<DragClickMode>()
+            .name("Allow drag-click to move items")
+            .description("Hold left click and drag over items to move them to the other container.")
+            .defaultValue(DragClickMode.WHEN_HOLDING_SHIFT)
+            .build()
+    );
+
+    public static DragClickMode dragClickMode() {
+        Settings settings = Modules.get().get(Settings.class);
+        if (settings == null) return DragClickMode.WHEN_HOLDING_SHIFT;
+        return settings.s_DragClickMove.get();
+    }
+
     // Chat
     private final SettingGroup sg_Chat = settings.createGroup("Chat");
 

@@ -13,7 +13,8 @@
     "PlayerListHudMixin",
     "ChatSigningMixin",
     "MinecraftChatAbilitiesMixin",
-    "LocalPlayerChatAbilitiesMixin"
+    "LocalPlayerChatAbilitiesMixin",
+    "ContainerScreenDragMixin"
   ],
   "injectors": {
     "defaultRequire": 1
