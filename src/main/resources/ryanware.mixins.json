@@ -19,6 +19,7 @@
     "KeybindContentsOpSecMixin",
     "FilePackResourcesOpSecMixin",
     "InventoryAccessor",
+    "AbstractContainerScreenAccessor",
     "SavedHotbarCreativeScreenMixin",
     "SavedHotbarSelectTabMixin"
   ],
