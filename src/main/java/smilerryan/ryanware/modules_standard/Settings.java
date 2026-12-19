@@ -2,6 +2,7 @@ package smilerryan.ryanware.modules_standard;
 
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
+import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import smilerryan.ryanware.RyanWare;
 
@@ -53,6 +54,42 @@ public class Settings extends Module {
         new BoolSetting.Builder()
             .name("Chat-Max-Width")
             .description("Forces the chat to be at maximum width all the time.")
+            .defaultValue(true)
+            .build()
+    );
+
+    public static boolean disableSigning() {
+        Settings settings = Modules.get().get(Settings.class);
+        return settings != null && settings.s_DisableSigning.get();
+    }
+
+    public enum ChatRestrictionsMode {
+        NONE,
+        UNCHANGED,
+        CHAT_AND_COMMANDS_DISABLED_BY_OPTIONS,
+        CHAT_DISABLED_BY_OPTIONS,
+        DISABLED_BY_LAUNCHER,
+        DISABLED_BY_PROFILE
+    }
+
+    public final Setting<ChatRestrictionsMode> s_ChatRestrictions = sg_Chat.add(
+        new EnumSetting.Builder<ChatRestrictionsMode>()
+            .name("Restrictions")
+            .description("The chat restrictions the game sees you as having. NONE removes all restrictions. UNCHANGED keeps the normal game value.")
+            .defaultValue(ChatRestrictionsMode.NONE)
+            .build()
+    );
+
+    public static ChatRestrictionsMode restrictionsMode() {
+        Settings settings = Modules.get().get(Settings.class);
+        if (settings == null) return ChatRestrictionsMode.UNCHANGED;
+        return settings.s_ChatRestrictions.get();
+    }
+
+    public final Setting<Boolean> s_DisableSigning = sg_Chat.add(
+        new BoolSetting.Builder()
+            .name("Disable-Signing")
+            .description("Sends chat messages and commands without message signatures. Applies to each message when it is sent.")
             .defaultValue(true)
             .build()
     );

@@ -10,7 +10,9 @@
     "ChatScreenMixin",
     "TextFieldWidgetAccessor",
     "MixinLocatorBarRenderer",
-    "PlayerListHudMixin"
+    "PlayerListHudMixin",
+    "MinecraftChatAbilitiesMixin",
+    "LocalPlayerChatAbilitiesMixin"
   ],
   "injectors": {
     "defaultRequire": 1
