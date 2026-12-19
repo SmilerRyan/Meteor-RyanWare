@@ -137,4 +137,12 @@ public class Settings extends Module {
             .build()
     );
 
+    public final Setting<Boolean> s_AlwaysShowPlayerHeads = sg_TabList.add(
+        new BoolSetting.Builder()
+            .name("always-show-player-heads")
+            .description("Always shows real player heads, even on servers where they are disabled.")
+            .defaultValue(true)
+            .build()
+    );
+
 }
