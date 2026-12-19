@@ -17,7 +17,10 @@
     "ContainerScreenDragMixin",
     "TranslatableContentsOpSecMixin",
     "KeybindContentsOpSecMixin",
-    "FilePackResourcesOpSecMixin"
+    "FilePackResourcesOpSecMixin",
+    "InventoryAccessor",
+    "SavedHotbarCreativeScreenMixin",
+    "SavedHotbarSelectTabMixin"
   ],
   "injectors": {
     "defaultRequire": 1

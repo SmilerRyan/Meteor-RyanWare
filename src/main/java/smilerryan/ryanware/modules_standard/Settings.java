@@ -88,6 +88,19 @@ public class Settings extends Module {
         return key != null && key.contains("meteor-client");
     }
 
+    public final Setting<Boolean> s_SavedHotbarsLikeChest = sg_General.add(
+        new BoolSetting.Builder()
+            .name("use-saved-hotbars-like-a-chest")
+            .description("Lets you drag items into the saved hotbars tab in the creative inventory, and right-click to take them out.")
+            .defaultValue(true)
+            .build()
+    );
+
+    public static boolean useSavedHotbarsLikeAChest() {
+        Settings settings = instance();
+        return settings != null && settings.s_SavedHotbarsLikeChest.get();
+    }
+
     // Chat
     private final SettingGroup sg_Chat = settings.createGroup("Chat");
 
