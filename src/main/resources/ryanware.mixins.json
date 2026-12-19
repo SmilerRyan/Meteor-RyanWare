@@ -14,7 +14,10 @@
     "ChatSigningMixin",
     "MinecraftChatAbilitiesMixin",
     "LocalPlayerChatAbilitiesMixin",
-    "ContainerScreenDragMixin"
+    "ContainerScreenDragMixin",
+    "TranslatableContentsOpSecMixin",
+    "KeybindContentsOpSecMixin",
+    "FilePackResourcesOpSecMixin"
   ],
   "injectors": {
     "defaultRequire": 1

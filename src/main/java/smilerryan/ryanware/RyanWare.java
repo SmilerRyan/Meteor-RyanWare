@@ -26,6 +26,7 @@ import smilerryan.ryanware.commands.*;
 import smilerryan.ryanware.commands.chat.*;
 import meteordevelopment.orbit.EventBus;
 import meteordevelopment.meteorclient.MeteorClient;
+import smilerryan.ryanware.utils.OpSecLog;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -113,6 +114,8 @@ public class RyanWare extends MeteorAddon {
         if (MOD_ID.equals("meteor-client")) {
             hideTitleCredits = true;
         }
+
+        MeteorClient.EVENT_BUS.subscribe(OpSecLog.INSTANCE);
 
         // Commands
         Commands.add(new Command_CopyInv());

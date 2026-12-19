@@ -59,10 +59,33 @@ public class Settings extends Module {
             .build()
     );
 
+    private static Settings instance() {
+        Modules modules = Modules.get();
+        if (modules == null) return null;
+        return modules.get(Settings.class);
+    }
+
     public static DragClickMode dragClickMode() {
-        Settings settings = Modules.get().get(Settings.class);
+        Settings settings = instance();
         if (settings == null) return DragClickMode.WHEN_HOLDING_SHIFT;
         return settings.s_DragClickMove.get();
+    }
+
+    public final Setting<Boolean> s_HideMeteorTranslationKeys = sg_General.add(
+        new BoolSetting.Builder()
+            .name("hide meteor client requests")
+            .description("Treats Meteor Client translation keys and keybinds as missing, so every lookup returns the default value. This blocks server probes from detecting Meteor Client.")
+            .defaultValue(true)
+            .build()
+    );
+
+    public static boolean hideMeteorTranslationKeys() {
+        Settings settings = instance();
+        return settings != null && settings.s_HideMeteorTranslationKeys.get();
+    }
+
+    public static boolean isMeteorKey(String key) {
+        return key != null && key.contains("meteor-client");
     }
 
     // Chat
@@ -85,7 +108,7 @@ public class Settings extends Module {
     );
 
     public static boolean disableSigning() {
-        Settings settings = Modules.get().get(Settings.class);
+        Settings settings = instance();
         return settings != null && settings.s_DisableSigning.get();
     }
 
@@ -107,7 +130,7 @@ public class Settings extends Module {
     );
 
     public static ChatRestrictionsMode restrictionsMode() {
-        Settings settings = Modules.get().get(Settings.class);
+        Settings settings = instance();
         if (settings == null) return ChatRestrictionsMode.UNCHANGED;
         return settings.s_ChatRestrictions.get();
     }
