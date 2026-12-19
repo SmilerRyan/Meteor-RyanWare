@@ -209,8 +209,8 @@ public class Flight extends Module {
         if (!wasJumping && isJumping) {
             if (jumpTimer > 0) {
                 isFlying = !isFlying;
-                mc.player.getAbilities().mayfly = !isFlying;
-                mc.player.getAbilities().flying = !isFlying;
+                mc.player.getAbilities().mayfly = isFlying;
+                mc.player.getAbilities().flying = isFlying;
                 jumpTimer = 0;
             } else {
                 jumpTimer = DOUBLE_TAP_WINDOW;
