@@ -214,8 +214,8 @@ public class Settings extends Module {
 
     public final Setting<Boolean> s_TabList_showGamemode = sg_TabList.add(
         new BoolSetting.Builder()
-            .name("show-gamemode")
-            .description("Shows each player's gamemode next to their name in the tab list.")
+            .name("show-gamemode-and-health")
+            .description("Shows each player's gamemode next to their name in the tab list, and their health if available.")
             .defaultValue(true)
             .build()
     );

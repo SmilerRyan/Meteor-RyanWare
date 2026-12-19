@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.GameType;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -32,7 +33,8 @@ public abstract class PlayerListHudMixin {
 
     @Inject(method = "getNameForDisplay", at = @At("RETURN"), cancellable = true)
     private void ryanware$showGamemode(PlayerInfo info, CallbackInfoReturnable<Component> cir) {
-        if (!Modules.get().get(Settings.class).s_TabList_showGamemode.get()) return;
+        Settings settings = Modules.get().get(Settings.class);
+        if (settings == null || !settings.s_TabList_showGamemode.get()) return;
 
         GameType mode = info.getGameMode();
         if (mode == null) return;
@@ -41,15 +43,27 @@ public abstract class PlayerListHudMixin {
         ChatFormatting color;
         switch (mode) {
             case SURVIVAL -> { label = "S"; color = ChatFormatting.GREEN; }
-            case CREATIVE -> { label = "C"; color = ChatFormatting.RED; }
+            case CREATIVE -> { label = "Creative"; color = ChatFormatting.RED; }
             case ADVENTURE -> { label = "A"; color = ChatFormatting.YELLOW; }
-            case SPECTATOR -> { label = "SP"; color = ChatFormatting.GRAY; }
+            case SPECTATOR -> { label = "Spectator"; color = ChatFormatting.GRAY; }
             default -> { return; }
         }
 
-        Component suffix = Component.literal(" [")
-            .append(Component.literal(label).withStyle(color))
-            .append(Component.literal("]"));
+        MutableComponent suffix = Component.literal(" [")
+            .append(Component.literal(label).withStyle(color));
+
+        if (mode == GameType.SURVIVAL || mode == GameType.ADVENTURE) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null) {
+                var player = mc.level.getPlayerInAnyDimension(info.getProfile().id());
+                if (player != null) {
+                    int health = (int) Math.ceil(player.getHealth());
+                    suffix = suffix.append(Component.literal(" " + health).withStyle(color));
+                }
+            }
+        }
+
+        suffix = suffix.append(Component.literal("]"));
         cir.setReturnValue(cir.getReturnValue().copy().append(suffix));
     }
 
