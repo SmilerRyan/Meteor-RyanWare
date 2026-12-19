@@ -19,26 +19,30 @@ public class Settings extends Module {
         toggle();
     }
 
-    // Note Command
-    private final SettingGroup sg_Note_Command = settings.createGroup("Note Command");
+    // General
+    private final SettingGroup sg_General = settings.createGroup("General");
 
-    public final Setting<String> s_Note_Command_Path = sg_Note_Command.add(new StringSetting.Builder()
-        .name("path")
+    public final Setting<String> s_Note_Command_Path = sg_General.add(new StringSetting.Builder()
+        .name("Note Command Path")
         .description("The path to save notes to.")
         .defaultValue("~\\Desktop\\notes.txt")
         .build()
     );
 
-    // Ollama
-    private final SettingGroup sg_Ollama = settings.createGroup("Ollama");
-
-    public final Setting<String> s_Ollama_Url = sg_Ollama.add(new StringSetting.Builder()
+    public final Setting<String> s_Ollama_Url = sg_General.add(new StringSetting.Builder()
         .name("ollama-url")
         .description("Base URL of the Ollama server.")
         .defaultValue("http://localhost:11434")
         .build()
     );
 
+    public final Setting<Boolean> s_WaypointHeads = sg_General.add(
+        new BoolSetting.Builder()
+            .name("Show player heads on locator bar")
+            .description("Shows player heads on waypoint icons for player-sourced waypoints.")
+            .defaultValue(true)
+            .build()
+    );
     // Chat
     private final SettingGroup sg_Chat = settings.createGroup("Chat");
 
@@ -46,7 +50,7 @@ public class Settings extends Module {
         new BoolSetting.Builder()
             .name("Chat-Always-Visible")
             .description("Forces the chat to always show, instead of fading away automatically.")
-            .defaultValue(false)
+            .defaultValue(true)
             .build()
     );
 
@@ -152,17 +156,6 @@ public class Settings extends Module {
             .build()
     );
 
-    // Waypoint Heads
-    private final SettingGroup sg_WaypointHeads = settings.createGroup("Waypoint Heads");
-
-    public final Setting<Boolean> s_WaypointHeads = sg_WaypointHeads.add(
-        new BoolSetting.Builder()
-            .name("enabled")
-            .description("Shows player heads on waypoint icons for player-sourced waypoints.")
-            .defaultValue(false)
-            .build()
-    );
-
     // Tab List
     private final SettingGroup sg_TabList = settings.createGroup("Tab List");
 
@@ -178,7 +171,7 @@ public class Settings extends Module {
         new BoolSetting.Builder()
             .name("show-gamemode")
             .description("Shows each player's gamemode next to their name in the tab list.")
-            .defaultValue(false)
+            .defaultValue(true)
             .build()
     );
 
