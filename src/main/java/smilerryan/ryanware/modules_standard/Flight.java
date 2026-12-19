@@ -14,9 +14,16 @@ import meteordevelopment.meteorclient.utils.misc.input.Input;
 import java.lang.reflect.Field;
 
 public class Flight extends Module {
-    private final SettingGroup sgGeneral = settings.getDefaultGroup();
+    private final SettingGroup sgGeneral = settings.createGroup("General Flight");
     private final SettingGroup sgSafety = settings.createGroup("Elytra Flight");
     private final SettingGroup sgBoat = settings.createGroup("Boat Flight");
+
+    private final Setting<Boolean> flightEnabled = sgGeneral.add(new BoolSetting.Builder()
+        .name("enabled")
+        .description("Allows normal creative-style flight. Turn off to use only Elytra or Boat Flight.")
+        .defaultValue(true)
+        .build()
+    );
 
     private final Setting<Boolean> speedEnabled = sgGeneral.add(new BoolSetting.Builder()
         .name("speed-enabled")
@@ -144,6 +151,7 @@ public class Flight extends Module {
         .name("one-handed-mode")
         .description("Looking almost directly up or down with controls up/down for you.")
         .defaultValue(false)
+        .visible(boatFly::get)
         .build()
     );
 
@@ -194,8 +202,57 @@ public class Flight extends Module {
     private void onTick(TickEvent.Pre event) {
         if (mc.player == null) return;
 
+        if (!flightEnabled.get() && isFlying) {
+            isFlying = false;
+            jumpTimer = 0;
+            mc.player.getAbilities().mayfly = false;
+            mc.player.getAbilities().flying = false;
+        }
+
         boolean isJumping = mc.options.keyJump.isDown();
 
+        if (flightEnabled.get()) handleNormalFlight(isJumping);
+
+        /*
+         * Elytra block safety.
+         */
+        if (elytraBlockSlowdown.get()
+            && mc.player.isFallFlying()
+            && mc.level != null) {
+
+            if (isNearSolidBlock()) {
+                double maxSpeed = elytraSlowdownSpeed.get();
+
+                var velocity = mc.player.getDeltaMovement();
+
+                double horizontalSpeed = Math.sqrt(
+                    velocity.x * velocity.x +
+                    velocity.z * velocity.z
+                );
+
+                if (horizontalSpeed > maxSpeed && horizontalSpeed > 0.0) {
+                    double multiplier = maxSpeed / horizontalSpeed;
+
+                    mc.player.setDeltaMovement(
+                        velocity.x * multiplier,
+                        velocity.y,
+                        velocity.z * multiplier
+                    );
+                }
+            }
+        }
+
+        /*
+         * Boat Fly.
+         */
+        if (boatFly.get()) {
+            handleBoatFly();
+        }
+
+        wasJumping = isJumping;
+    }
+
+    private void handleNormalFlight(boolean isJumping) {
         // Instant takeoff mode
         if (instantTakeoff.get()) {
             if (!isFlying && isJumping && !mc.player.onGround()) {
@@ -238,42 +295,6 @@ public class Flight extends Module {
             mc.player.getAbilities().setFlyingSpeed((float) (speed.get() * 0.05f));
         }
 
-        /*
-         * Elytra block safety.
-         */
-        if (elytraBlockSlowdown.get()
-            && mc.player.isFallFlying()
-            && mc.level != null) {
-
-            if (isNearSolidBlock()) {
-                double maxSpeed = elytraSlowdownSpeed.get();
-
-                var velocity = mc.player.getDeltaMovement();
-
-                double horizontalSpeed = Math.sqrt(
-                    velocity.x * velocity.x +
-                    velocity.z * velocity.z
-                );
-
-                if (horizontalSpeed > maxSpeed && horizontalSpeed > 0.0) {
-                    double multiplier = maxSpeed / horizontalSpeed;
-
-                    mc.player.setDeltaMovement(
-                        velocity.x * multiplier,
-                        velocity.y,
-                        velocity.z * multiplier
-                    );
-                }
-            }
-        }
-
-        /*
-         * Boat Fly.
-         */
-        if (boatFly.get()) {
-            handleBoatFly();
-        }
-
         // Bypass Vanilla Anti-kick
         if (isFlying && !mc.player.onGround() && bypassAntiKick.get() && mc.player.tickCount % 10 < 2) {
             mc.player.setDeltaMovement(
@@ -298,8 +319,6 @@ public class Flight extends Module {
                 }
             }
         }
-
-        wasJumping = isJumping;
     }
 
     private void toggleNoFall(boolean enable) {
