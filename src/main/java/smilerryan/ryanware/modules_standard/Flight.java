@@ -29,6 +29,7 @@ public class Flight extends Module {
         .name("speed-enabled")
         .description("Allows you to go a custom fly speed.")
         .defaultValue(true)
+        .visible(flightEnabled::get)
         .build()
     );
 
@@ -39,7 +40,7 @@ public class Flight extends Module {
         .min(0.1)
         .max(100.0)
         .sliderMax(10.0)
-        .visible(speedEnabled::get)
+        .visible(() -> flightEnabled.get() && speedEnabled.get())
         .build()
     );
 
@@ -47,6 +48,7 @@ public class Flight extends Module {
         .name("instant-takeoff")
         .description("Take off immediately when jumping, without requiring double jump.")
         .defaultValue(true)
+        .visible(flightEnabled::get)
         .build()
     );
 
@@ -54,6 +56,7 @@ public class Flight extends Module {
         .name("enable-flight-every-tick")
         .description("Bypasses some anti-fly by re-enabling flight every tick.")
         .defaultValue(true)
+        .visible(flightEnabled::get)
         .build()
     );
 
@@ -61,6 +64,7 @@ public class Flight extends Module {
         .name("bypass-anti-kick")
         .description("Bypasses vanilla anti-kick while flying.")
         .defaultValue(false)
+        .visible(flightEnabled::get)
         .build()
     );
 
@@ -68,6 +72,7 @@ public class Flight extends Module {
         .name("auto-toggle-nofall")
         .description("Automatically enable and disable the NoFall module.")
         .defaultValue(false)
+        .visible(flightEnabled::get)
         .build()
     );
 
@@ -75,6 +80,7 @@ public class Flight extends Module {
         .name("anti-slowdown")
         .description("Periodically forces zero movement to bypass slowdown effects.")
         .defaultValue(false)
+        .visible(flightEnabled::get)
         .build()
     );
 
@@ -85,7 +91,7 @@ public class Flight extends Module {
         .min(1)
         .max(200)
         .sliderMax(100)
-        .visible(antiSlowdown::get)
+        .visible(() -> flightEnabled.get() && antiSlowdown.get())
         .build()
     );
 
@@ -96,7 +102,7 @@ public class Flight extends Module {
         .min(1)
         .max(20)
         .sliderMax(10)
-        .visible(antiSlowdown::get)
+        .visible(() -> flightEnabled.get() && antiSlowdown.get())
         .build()
     );
 
@@ -107,7 +113,7 @@ public class Flight extends Module {
         .min(0.0)
         .max(100.0)
         .sliderMax(10.0)
-        .visible(antiSlowdown::get)
+        .visible(() -> flightEnabled.get() && antiSlowdown.get())
         .build()
     );
 
@@ -132,7 +138,7 @@ public class Flight extends Module {
     private final Setting<Boolean> boatFly = sgBoat.add(new BoolSetting.Builder()
         .name("enabled")
         .description("Allows boats to fly while you are riding them.")
-        .defaultValue(false)
+        .defaultValue(true)
         .build()
     );
 
@@ -186,7 +192,7 @@ public class Flight extends Module {
             mc.player.getAbilities().flying = false;
         }
 
-        toggleNoFall(true);
+        if (flightEnabled.get()) toggleNoFall(true);
     }
 
     @Override
@@ -195,7 +201,7 @@ public class Flight extends Module {
             mc.player.getAbilities().flying = false;
             mc.player.getAbilities().mayfly = false;
         }
-        toggleNoFall(false);
+        if (flightEnabled.get()) toggleNoFall(false);
     }
 
     @EventHandler
