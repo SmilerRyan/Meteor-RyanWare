@@ -10,8 +10,7 @@
     "ChatScreenMixin",
     "TextFieldWidgetAccessor",
     "MixinLocatorBarRenderer",
-    "PlayerListHudMixin",
-    "WWindowHeaderMixin"
+    "PlayerListHudMixin"
   ],
   "injectors": {
     "defaultRequire": 1
