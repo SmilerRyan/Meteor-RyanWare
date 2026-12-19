@@ -77,7 +77,7 @@ tasks.register("standaloneJar", Jar) {
     from("knowledge_book.png") {
         into("/")
     }
-    from("../meteor-client-26.3-60.jar") {
+    from("meteor-client-26.3-60.jar") {
         into("/")
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE

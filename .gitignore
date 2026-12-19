@@ -1,5 +1,5 @@
 bin/main/
 .gradle/
 build/
-gradle-8.13/
-jdk-21.0.11/
+gradle-9.8.1/
+jdk-25/

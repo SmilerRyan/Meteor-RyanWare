@@ -3,7 +3,6 @@
 </p>
 
 <h1 align="center">RyanWare Meteor Addon</h1>
-<h1 align="center">WARNING: This is a fairly depreciated addon, so the readme might not be fully accurate</h1>
 <p align="center">A powerful addon for Meteor Client designed to make things easier</p>
 
 <p align="center">
@@ -23,14 +22,14 @@
 
 **RyanWare** is a large **addon** that adds dozens of modules, commands, and utilities for you to use on **Meteor Client**.
 
-This is **NOT** a standalone client, this is built **on top of** Meteor Client, and it is required for this addon to be run.
+The standalone build already includes Meteor Client. The addon build needs you to install Meteor Client yourself.
 
-This addon is aimed for the 1.21.11 Minecraft + Meteor Client, not older versions.<br>
-Using this addon on any version that is not the latest should load, but it isn't supported.
+This addon is made for **Minecraft 26.3** with **Meteor Client 26.3**.<br>
+Other versions are not supported.
 
 Many modules are experimental, educational or server dependent.<br>
 You are responsible for any usage, including server bans, use it responsibly.<br>
-Using it's features on servers that give you any advanage could be considered cheating.
+Using its features on servers that give you any advantage could be considered cheating.
 
 ---
 
@@ -38,21 +37,21 @@ Using it's features on servers that give you any advanage could be considered ch
 ## Easy Installation
 
 1. Download the standalone version from GitHub: <a href="RyanWare-standalone.jar">RyanWare-standalone.jar</a>
-2. Delete the `Meteor Client` jar if you have it (this one bundles re recommended version already).
+2. Delete the `Meteor Client` jar if you have it (the standalone jar includes the correct version).
 3. Put `RyanWare-standalone.jar` in your `.minecraft/mods` folder.
-4. Launch the game using Fabric 1.21.11 (required).
+4. Launch the game using Fabric for Minecraft 26.3 (required).
 
 ---
 
 ## Building
 
-You need to download <a href="https://services.gradle.org/distributions/gradle-8.13-bin.zip">Gradle 8.13</a> and <a href="https://download.oracle.com/java/21/latest/jdk-21_windows-x64_bin.zip">Java 21 JDK</a> before the build step will work.
-<br>
-The build script will use the ``gradle-8.13`` and ``jdk-21.0.11`` directories in this automatically if found, or just manually run:
+You need **Java 25** to build. The Gradle wrapper in this folder uses Gradle 9.8.1.
 
 ```
 ./gradlew clean build --no-daemon
-````
+```
+
+On Windows, you can run `#build.bat` instead. To download the build tools first, run `#install_build_tools.bat`.
 
 Output:
 
@@ -60,6 +59,8 @@ Output:
 ./build/libs/meteor-RyanWare-0.1-addon.jar
 ./build/libs/meteor-RyanWare-0.1-standalone.jar
 ```
+
+The standalone jar bundles `meteor-client-26.3-60.jar` from this folder.
 
 ---
 
