@@ -7,7 +7,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.GameType;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -24,6 +28,29 @@ public abstract class PlayerListHudMixin {
         Settings settings = Modules.get().get(Settings.class);
         if (settings != null && settings.s_AlwaysShowPlayerHeads.get()) return true;
         return connection.onlineMode();
+    }
+
+    @Inject(method = "getNameForDisplay", at = @At("RETURN"), cancellable = true)
+    private void ryanware$showGamemode(PlayerInfo info, CallbackInfoReturnable<Component> cir) {
+        if (!Modules.get().get(Settings.class).s_TabList_showGamemode.get()) return;
+
+        GameType mode = info.getGameMode();
+        if (mode == null) return;
+
+        String label;
+        ChatFormatting color;
+        switch (mode) {
+            case SURVIVAL -> { label = "S"; color = ChatFormatting.GREEN; }
+            case CREATIVE -> { label = "C"; color = ChatFormatting.RED; }
+            case ADVENTURE -> { label = "A"; color = ChatFormatting.YELLOW; }
+            case SPECTATOR -> { label = "SP"; color = ChatFormatting.GRAY; }
+            default -> { return; }
+        }
+
+        Component suffix = Component.literal(" [")
+            .append(Component.literal(label).withStyle(color))
+            .append(Component.literal("]"));
+        cir.setReturnValue(cir.getReturnValue().copy().append(suffix));
     }
 
     @ModifyArg(method = "extractRenderState", at = @At(value = "INVOKE", target = "Ljava/lang/Math;min(II)I"), index = 0)

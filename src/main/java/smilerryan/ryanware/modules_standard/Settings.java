@@ -174,6 +174,14 @@ public class Settings extends Module {
             .build()
     );
 
+    public final Setting<Boolean> s_TabList_showGamemode = sg_TabList.add(
+        new BoolSetting.Builder()
+            .name("show-gamemode")
+            .description("Shows each player's gamemode next to their name in the tab list.")
+            .defaultValue(false)
+            .build()
+    );
+
     public final Setting<Boolean> s_AlwaysShowPlayerHeads = sg_TabList.add(
         new BoolSetting.Builder()
             .name("always-show-player-heads")
