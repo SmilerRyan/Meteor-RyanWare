@@ -45,7 +45,7 @@ public class ChatSpam extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || mc.player.networkHandler == null) return;
+        if (mc.player == null || mc.player.connection == null) return;
 
         List<String> list = messages.get();
         if (list.isEmpty()) {

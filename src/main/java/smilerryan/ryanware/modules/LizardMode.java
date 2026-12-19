@@ -7,7 +7,7 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import javax.sound.sampled.*;
 import java.util.ArrayList;
@@ -155,7 +155,7 @@ public class LizardMode extends Module {
         if (showText.get() && !activeFlashes.isEmpty()) {
             activeFlashes.removeIf(flash -> {
                 if (flash.isExpired()) return true;
-                drawText(flash.x, flash.y, flash.color, flash.scale, flash.getAlpha());
+                drawText(event, flash.x, flash.y, flash.color, flash.scale, flash.getAlpha());
                 return false;
             });
         }
@@ -177,11 +177,11 @@ public class LizardMode extends Module {
         }
     }
 
-    private void drawText(int x, int y, Color baseColor, float scale, float alpha) {
+    private void drawText(Render2DEvent event, int x, int y, Color baseColor, float scale, float alpha) {
         int a = Math.min(255, Math.max(0, (int) (alpha * 255)));
         Color c = new Color(baseColor.r, baseColor.g, baseColor.b, a);
 
-        TextRenderer.get().begin(scale, false, true);
+        TextRenderer.get().begin(event.graphics, scale, false, true);
         TextRenderer.get().render("LIZARD", x, y, c);
         TextRenderer.get().end();
     }

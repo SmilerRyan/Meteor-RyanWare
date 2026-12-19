@@ -26,16 +26,16 @@ public class AutoWalkForwards extends Module {
     @Override
     public void onDeactivate() {
         if (mc.options == null) return;
-        mc.options.forwardKey.setPressed(false);
-        if (autoJump.get()) mc.options.jumpKey.setPressed(false);
+        mc.options.keyUp.setDown(false);
+        if (autoJump.get()) mc.options.keyJump.setDown(false);
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
         if (mc.player == null || mc.options == null) return;
-        mc.options.forwardKey.setPressed(true);
+        mc.options.keyUp.setDown(true);
         if (autoJump.get()) {
-            mc.options.jumpKey.setPressed(!mc.options.sneakKey.isPressed());
+            mc.options.keyJump.setDown(!mc.options.keyShift.isDown());
         }
     }
 

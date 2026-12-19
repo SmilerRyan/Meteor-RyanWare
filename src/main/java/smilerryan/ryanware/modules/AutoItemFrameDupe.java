@@ -4,10 +4,10 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.entity.decoration.ItemFrameEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 
 import smilerryan.ryanware.RyanWare;
 
@@ -29,20 +29,20 @@ public class AutoItemFrameDupe extends Module {
         tickToggle = !tickToggle;
         if (!tickToggle) return;
 
-        if (mc.player == null || mc.world == null || mc.interactionManager == null) return;
-        if (mc.crosshairTarget == null || mc.crosshairTarget.getType() != HitResult.Type.ENTITY) return;
+        if (mc.player == null || mc.level == null || mc.gameMode == null) return;
+        if (mc.hitResult == null || mc.hitResult.getType() != HitResult.Type.ENTITY) return;
 
-        if (!(((EntityHitResult) mc.crosshairTarget).getEntity() instanceof ItemFrameEntity frame)) return;
+        if (!(((EntityHitResult) mc.hitResult).getEntity() instanceof ItemFrame frame)) return;
 
-        if (frame.getHeldItemStack().isEmpty()) {
-            mc.interactionManager.interactEntityAtLocation(
+        if (frame.getItem().isEmpty()) {
+            mc.gameMode.interact(
                 mc.player,
                 frame,
-                (EntityHitResult) mc.crosshairTarget,
-                Hand.MAIN_HAND
+                (EntityHitResult) mc.hitResult,
+                InteractionHand.MAIN_HAND
             );
         } else {
-            mc.interactionManager.attackEntity(mc.player, frame);
+            mc.gameMode.attack(mc.player, frame);
         }
     }
 

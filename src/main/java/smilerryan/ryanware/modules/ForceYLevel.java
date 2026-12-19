@@ -4,8 +4,8 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import smilerryan.ryanware.RyanWare;
 
 import java.lang.reflect.Field;
@@ -50,7 +50,7 @@ public class ForceYLevel extends Module {
 
     private void initFallDistanceField() {
         try {
-            fallDistanceField = PlayerEntity.class.getSuperclass().getDeclaredField("fallDistance");
+            fallDistanceField = Player.class.getSuperclass().getDeclaredField("fallDistance");
             fallDistanceField.setAccessible(true);
         } catch (Throwable ignored) {}
     }
@@ -65,10 +65,10 @@ public class ForceYLevel extends Module {
     @EventHandler
     private void onTick(TickEvent.Pre event) {
         if (mc.player == null) return;
-        PlayerEntity player = mc.player;
+        Player player = mc.player;
 
         // Temporarily disable while crouching
-        if (player.isSneaking()) {
+        if (player.isShiftKeyDown()) {
             crouchDisabled = true;
             return;
         } else if (crouchDisabled) {
@@ -84,14 +84,14 @@ public class ForceYLevel extends Module {
 
         // Clamp player if below floor
         if (player.getY() < floorY) {
-            Vec3d pos = player.getEntityPos();
-            Vec3d vel = player.getVelocity();
+            Vec3 pos = player.position();
+            Vec3 vel = player.getDeltaMovement();
 
             // Snap to floor
-            player.setPosition(pos.x, floorY, pos.z);
+            player.setPos(pos.x, floorY, pos.z);
 
             // Stop downward velocity
-            if (vel.y < 0) player.setVelocity(vel.x, 0, vel.z);
+            if (vel.y < 0) player.setDeltaMovement(vel.x, 0, vel.z);
 
             // Reset fall distance via reflection
             if (fallDistanceField != null) {

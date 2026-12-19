@@ -8,19 +8,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import smilerryan.ryanware.modules_standard.Settings;
 
-@Mixin(targets = "net.minecraft.class_338$class_12232")
+@Mixin(targets = "net.minecraft.client.gui.components.ChatComponent$AlphaCalculator")
 public interface ChatHudOpacityMixin {
 
     @Unique
     private static Object ryanware$getConstantOpacity() {
         try {
-            Class<?> clazz = Class.forName("net.minecraft.class_338$class_12232");
-            for (java.lang.reflect.Field field : clazz.getDeclaredFields()) {
-                if (clazz.isAssignableFrom(field.getType())) {
-                    field.setAccessible(true);
-                    return field.get(null);
-                }
-            }
+            Class<?> clazz = Class.forName("net.minecraft.client.gui.components.ChatComponent$AlphaCalculator");
+            java.lang.reflect.Field field = clazz.getDeclaredField("FULLY_VISIBLE");
+            field.setAccessible(true);
+            return field.get(null);
         } catch (Exception ignored) {}
         return null;
     }

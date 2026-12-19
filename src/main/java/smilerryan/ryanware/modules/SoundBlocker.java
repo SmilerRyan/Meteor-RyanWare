@@ -6,9 +6,8 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.SoundEventListSetting;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.registry.Registries;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -29,10 +28,10 @@ public class SoundBlocker extends Module {
 
     @EventHandler
     private void onPlaySound(PlaySoundEvent event) {
-        Identifier playedId = event.sound.getId(); // SoundInstance → Identifier
+        Identifier playedId = event.sound.getIdentifier(); // SoundInstance → Identifier
 
         for (SoundEvent sound : sounds.get()) {
-            Identifier soundId = Registries.SOUND_EVENT.getId(sound);
+            Identifier soundId = sound.location();
             if (playedId.equals(soundId)) {
                 event.cancel();
                 break;

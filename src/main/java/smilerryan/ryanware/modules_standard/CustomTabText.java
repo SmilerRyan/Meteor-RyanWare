@@ -5,10 +5,10 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.gui.hud.PlayerListHud;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.network.packet.s2c.play.PlayerListHeaderS2CPacket;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.components.PlayerTabOverlay;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.protocol.game.ClientboundTabListPacket;
+import net.minecraft.network.chat.Component;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.Collection;
@@ -66,8 +66,8 @@ public class CustomTabText extends Module {
 
     private static final Pattern COLOR_PATTERN = Pattern.compile("&([0-9a-fk-or])");
 
-    private Text serverHeader = null;
-    private Text serverFooter = null;
+    private Component serverHeader = null;
+    private Component serverFooter = null;
 
     public CustomTabText() {
         super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Custom-Tab-Text",
@@ -83,7 +83,7 @@ public class CustomTabText extends Module {
 
     @EventHandler
     private void onPacketReceive(PacketEvent.Receive event) {
-        if (event.packet instanceof PlayerListHeaderS2CPacket packet) {
+        if (event.packet instanceof ClientboundTabListPacket packet) {
             serverHeader = packet.header();
             serverFooter = packet.footer();
             event.cancel();
@@ -97,42 +97,42 @@ public class CustomTabText extends Module {
     }
 
     private void forceUpdateTabText() {
-        if (mc == null || mc.inGameHud == null) return;
+        if (mc == null || mc.gui == null) return;
 
-        PlayerListHud hud = mc.inGameHud.getPlayerListHud();
+        PlayerTabOverlay hud = mc.gui.hud.getTabList();
         if (hud == null) return;
 
         if (customHeaderEnabled.get()) hud.setHeader(buildFinalText(headerText.get(), serverHeader, headerMode.get()));
         if (customFooterEnabled.get()) hud.setFooter(buildFinalText(footerText.get(), serverFooter, footerMode.get()));
     }
 
-    private Text buildFinalText(String customText, Text serverText, Object mode) {
+    private Component buildFinalText(String customText, Component serverText, Object mode) {
         String processed = replacePlaceholders(customText).replace("\\n", "\n");
 
         if (mode == HeaderMode.Remove || mode == FooterMode.Remove) return null;
         if (mode == HeaderMode.Replace || mode == FooterMode.Replace) return parseFormattedText(processed);
         if (mode == HeaderMode.AddToTop || mode == FooterMode.AddToTop) {
             if (serverText == null) return parseFormattedText(processed);
-            return Text.empty().append(parseFormattedText(processed)).append("\n").append(serverText);
+            return Component.empty().append(parseFormattedText(processed)).append("\n").append(serverText);
         }
         if (mode == HeaderMode.AddToEnd || mode == FooterMode.AddToEnd) {
             if (serverText == null) return parseFormattedText(processed);
-            return Text.empty().append(serverText).append("\n").append(parseFormattedText(processed));
+            return Component.empty().append(serverText).append("\n").append(parseFormattedText(processed));
         }
         return null;
     }
 
     private String replacePlaceholders(String input) {
-        if (input == null || input.isEmpty() || mc == null || mc.getNetworkHandler() == null) return input;
+        if (input == null || input.isEmpty() || mc == null || mc.getConnection() == null) return input;
 
         // Online player count
-        Collection<PlayerListEntry> players = mc.getNetworkHandler().getPlayerList();
+        Collection<PlayerInfo> players = mc.getConnection().getOnlinePlayers();
         int playerCount = players != null ? players.size() : 0;
 
         // Player ping
         int ping = 0;
         if (mc.player != null) {
-            PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+            PlayerInfo entry = mc.getConnection().getPlayerInfo(mc.player.getUUID());
             if (entry != null) ping = entry.getLatency();
         }
 
@@ -141,9 +141,9 @@ public class CustomTabText extends Module {
             .replace("{ping}", String.valueOf(ping));
     }
 
-    private Text parseFormattedText(String input) {
-        if (input == null || input.isEmpty()) return Text.empty();
+    private Component parseFormattedText(String input) {
+        if (input == null || input.isEmpty()) return Component.empty();
         Matcher matcher = COLOR_PATTERN.matcher(input);
-        return Text.literal(matcher.replaceAll("§$1"));
+        return Component.literal(matcher.replaceAll("§$1"));
     }
 }

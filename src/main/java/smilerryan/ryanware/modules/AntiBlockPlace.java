@@ -4,9 +4,9 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.events.entity.player.InteractBlockEvent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.block.Block;
-import net.minecraft.item.BlockItem;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.core.BlockPos;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.List;
@@ -49,7 +49,7 @@ public class AntiBlockPlace extends Module {
         }
 
         // Block being placed
-        if (mc.player.getMainHandStack().getItem() instanceof BlockItem bi) {
+        if (mc.player.getMainHandItem().getItem() instanceof BlockItem bi) {
             if (blockedBlocks.get().contains(bi.getBlock())) {
                 event.cancel();
                 return;
@@ -58,7 +58,7 @@ public class AntiBlockPlace extends Module {
 
         // Block clicked
         BlockPos pos = event.result.getBlockPos();
-        Block targetBlock = mc.world.getBlockState(pos).getBlock();
+        Block targetBlock = mc.level.getBlockState(pos).getBlock();
         if (blockedOn.get().contains(targetBlock)) {
             event.cancel();
         }

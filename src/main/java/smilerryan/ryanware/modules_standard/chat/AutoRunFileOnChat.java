@@ -6,7 +6,7 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.*;
 
@@ -26,7 +26,7 @@ public class AutoRunFileOnChat extends Module {
 
     @EventHandler
     private void onReceiveMessage(ReceiveMessageEvent e) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         String msg = e.getMessage().getString();
         for (String rule : rules.get()) {

@@ -7,11 +7,11 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.text.Text;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ChatCommandSignedC2SPacket;
-import net.minecraft.network.packet.c2s.play.CommandExecutionC2SPacket;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket;
+import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 
 import smilerryan.ryanware.RyanWare;
 
@@ -98,12 +98,12 @@ public class DiscordChatLogger extends Module {
     private void onSendPacket(PacketEvent.Send e) {
         Packet<?> p = e.packet;
 
-        if (p instanceof CommandExecutionC2SPacket cmd) {
+        if (p instanceof ServerboundChatCommandPacket cmd) {
             handleConnectionChange(true);
             append("**sent command** /" + cmd.command());
         }
 
-        if (p instanceof ChatCommandSignedC2SPacket signed) {
+        if (p instanceof ServerboundChatCommandSignedPacket signed) {
             handleConnectionChange(true);
             append("**sent command** /" + signed.command());
         }
@@ -111,7 +111,7 @@ public class DiscordChatLogger extends Module {
 
     @EventHandler
     private void onReceiveMessage(ReceiveMessageEvent e) {
-        Text t = e.getMessage();
+        Component t = e.getMessage();
 
         if (t != null) {
             handleConnectionChange(true);
@@ -134,10 +134,10 @@ public class DiscordChatLogger extends Module {
 
     private void handleConnectionChange(boolean joinCheck) {
         try {
-            ServerInfo current = mc.getCurrentServerEntry();
+            ServerData current = mc.getCurrentServer();
 
             if (joinCheck && current != null && lastServerAddress == null) {
-                lastServerAddress = current.address;
+                lastServerAddress = current.ip;
                 append("**joined server** " + lastServerAddress);
             } else if (!joinCheck && lastServerAddress != null) {
                 append("**disconnected from** " + lastServerAddress);
@@ -245,10 +245,10 @@ public class DiscordChatLogger extends Module {
         String server = "singleplayer";
 
         try {
-            ServerInfo info = mc.getCurrentServerEntry();
+            ServerData info = mc.getCurrentServer();
 
-            if (info != null && info.address != null && !info.address.isEmpty())
-                server = info.address;
+            if (info != null && info.ip != null && !info.ip.isEmpty())
+                server = info.ip;
 
         } catch (Throwable ignored) {}
 

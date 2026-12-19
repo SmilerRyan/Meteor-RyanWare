@@ -7,12 +7,12 @@ import meteordevelopment.meteorclient.settings.EnumSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.ArrayList;
@@ -47,18 +47,18 @@ public class AutoRingBells extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         // Find all bells in range
         List<BlockPos> bellsInRange = new ArrayList<>();
         int radius = 6;
-        BlockPos playerPos = mc.player.getBlockPos();
+        BlockPos playerPos = mc.player.blockPosition();
         
         for (int x = -radius; x <= radius; x++) {
             for (int y = -radius; y <= radius; y++) {
                 for (int z = -radius; z <= radius; z++) {
-                    BlockPos checkPos = playerPos.add(x, y, z);
-                    if (mc.world.getBlockState(checkPos).getBlock() == Blocks.BELL) {
+                    BlockPos checkPos = playerPos.offset(x, y, z);
+                    if (mc.level.getBlockState(checkPos).getBlock() == Blocks.BELL) {
                         bellsInRange.add(checkPos);
                     }
                 }
@@ -73,7 +73,7 @@ public class AutoRingBells extends Module {
             BlockPos closestBell = null;
             double closestDist = Double.MAX_VALUE;
             for (BlockPos bell : bellsInRange) {
-                double dist = mc.player.squaredDistanceTo(bell.getX() + 0.5, bell.getY() + 0.5, bell.getZ() + 0.5);
+                double dist = mc.player.distanceToSqr(bell.getX() + 0.5, bell.getY() + 0.5, bell.getZ() + 0.5);
                 if (dist < closestDist) {
                     closestDist = dist;
                     closestBell = bell;
@@ -90,32 +90,32 @@ public class AutoRingBells extends Module {
 
     private void ringBell(BlockPos bellPos) {
         if (lookAtBell.get()) {
-            Vec3d lookPos = new Vec3d(bellPos.getX() + 0.5, bellPos.getY() + 0.5, bellPos.getZ() + 0.5);
-            Vec3d eyes = mc.player.getEyePos();
+            Vec3 lookPos = new Vec3(bellPos.getX() + 0.5, bellPos.getY() + 0.5, bellPos.getZ() + 0.5);
+            Vec3 eyes = mc.player.getEyePosition();
             double dx = lookPos.x - eyes.x;
             double dy = lookPos.y - eyes.y;
             double dz = lookPos.z - eyes.z;
             float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
             float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
-            mc.player.setYaw(yaw);
-            mc.player.setPitch(pitch);
+            mc.player.setYRot(yaw);
+            mc.player.setXRot(pitch);
         }
 
         Direction direction = getDirectionFromPlayer(bellPos);
         BlockHitResult hitResult = new BlockHitResult(
-            new Vec3d(bellPos.getX() + 0.5, bellPos.getY() + 0.5, bellPos.getZ() + 0.5),
+            new Vec3(bellPos.getX() + 0.5, bellPos.getY() + 0.5, bellPos.getZ() + 0.5),
             direction,
             bellPos,
             false
         );
         
-        mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hitResult);
-        mc.player.swingHand(Hand.MAIN_HAND);
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hitResult);
+        mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getItemInHand(InteractionHand.MAIN_HAND).getInteractAnimation(), false);
     }
 
     private Direction getDirectionFromPlayer(BlockPos pos) {
-        Vec3d playerPos = mc.player.getEntityPos();
-        Vec3d blockPos = new Vec3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+        Vec3 playerPos = mc.player.position();
+        Vec3 blockPos = new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
         
         double dx = playerPos.x - blockPos.x;
         double dz = playerPos.z - blockPos.z;

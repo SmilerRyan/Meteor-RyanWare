@@ -7,9 +7,9 @@ import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.ArrayList;
@@ -96,15 +96,15 @@ public class PlayerShapeESP extends Module {
 
     @EventHandler
     private void onRender3D(Render3DEvent event) {
-        for (PlayerEntity player : mc.world.getPlayers()) {
+        for (Player player : mc.level.players()) {
             if (onlyOwn.get() && player != mc.player) continue;
 
             double size = getPlayerSize(player);
-            Vec3d base = getEntityPosition(player, event.tickDelta);
-            Vec3d forward = base.add(0.0, player.getHeight() / 2.4, 0.0)
-                .add(Vec3d.fromPolar(0.0f, player.getYaw()).multiply(0.1));
-            Vec3d left = forward.add(Vec3d.fromPolar(0.0f, player.getYaw() - 90.0f).multiply(ballSize.get()));
-            Vec3d right = forward.add(Vec3d.fromPolar(0.0f, player.getYaw() + 90.0f).multiply(ballSize.get()));
+            Vec3 base = getEntityPosition(player, event.tickDelta);
+            Vec3 forward = base.add(0.0, player.getBbHeight() / 2.4, 0.0)
+                .add(Vec3.directionFromRotation(0.0f, player.getYRot()).scale(0.1));
+            Vec3 left = forward.add(Vec3.directionFromRotation(0.0f, player.getYRot() - 90.0f).scale(ballSize.get()));
+            Vec3 right = forward.add(Vec3.directionFromRotation(0.0f, player.getYRot() + 90.0f).scale(ballSize.get()));
 
             // Draw spheres
             drawSphere(player, ballSize.get(), gradation.get(), left, shapeColor.get(), 0, event.tickDelta, event);
@@ -115,7 +115,7 @@ public class PlayerShapeESP extends Module {
         }
     }
 
-    private double getPlayerSize(PlayerEntity player) {
+    private double getPlayerSize(Player player) {
         if (Friends.get().isFriend(player)) {
             return friendSize.get();
         } else if (player != mc.player) {
@@ -125,14 +125,14 @@ public class PlayerShapeESP extends Module {
         }
     }
 
-    private Vec3d getEntityPosition(Entity entity, float tickDelta) {
-        double x = entity.lastX + (entity.getX() - entity.lastX) * tickDelta;
-        double y = entity.lastY + (entity.getY() - entity.lastY) * tickDelta;
-        double z = entity.lastZ + (entity.getZ() - entity.lastZ) * tickDelta;
-        return new Vec3d(x, y, z);
+    private Vec3 getEntityPosition(Entity entity, float tickDelta) {
+        double x = entity.xo + (entity.getX() - entity.xo) * tickDelta;
+        double y = entity.yo + (entity.getY() - entity.yo) * tickDelta;
+        double z = entity.zo + (entity.getZ() - entity.zo) * tickDelta;
+        return new Vec3(x, y, z);
     }
 
-    private void drawSphere(PlayerEntity player, double radius, int gradation, Vec3d pos, SettingColor color, int stage, float tickDelta, Render3DEvent event) {
+    private void drawSphere(Player player, double radius, int gradation, Vec3 pos, SettingColor color, int stage, float tickDelta, Render3DEvent event) {
         for (float alpha = 0.0f; alpha < Math.PI; alpha += Math.PI / gradation) {
             for (float beta = 0.0f; beta < 2 * Math.PI; beta += Math.PI / gradation) {
                 double x1 = pos.x + radius * Math.cos(beta) * Math.sin(alpha);
@@ -144,18 +144,18 @@ public class PlayerShapeESP extends Module {
                 double y2 = pos.y + radius * Math.sin(beta) * sin;
                 double z2 = pos.z + radius * Math.cos(alpha + Math.PI / gradation);
 
-                Vec3d base = getEntityPosition(player, tickDelta);
-                Vec3d forward = base.add(0.0, player.getHeight() / 2.4, 0.0)
-                    .add(Vec3d.fromPolar(0.0f, player.getYaw()).multiply(0.1));
-                Vec3d vec3d = new Vec3d(x1, y1, z1);
+                Vec3 base = getEntityPosition(player, tickDelta);
+                Vec3 forward = base.add(0.0, player.getBbHeight() / 2.4, 0.0)
+                    .add(Vec3.directionFromRotation(0.0f, player.getYRot()).scale(0.1));
+                Vec3 vec3d = new Vec3(x1, y1, z1);
 
                 switch (stage) {
                     case 1:
-                        if (!vec3d.isInRange(forward, 0.145)) continue;
+                        if (!vec3d.closerThan(forward, 0.145)) continue;
                         break;
                     case 2:
                         double size = getPlayerSize(player);
-                        if (vec3d.isInRange(forward, size + 0.095)) continue;
+                        if (vec3d.closerThan(forward, size + 0.095)) continue;
                         break;
                 }
 
@@ -164,16 +164,16 @@ public class PlayerShapeESP extends Module {
         }
     }
 
-    private void drawMainShape(PlayerEntity player, double size, Vec3d start, float tickDelta, Render3DEvent event) {
-        Vec3d copy = start;
-        start = start.add(Vec3d.fromPolar(0.0f, player.getYaw()).multiply(0.1));
-        Vec3d end = start.add(Vec3d.fromPolar(0.0f, player.getYaw()).multiply(size));
+    private void drawMainShape(Player player, double size, Vec3 start, float tickDelta, Render3DEvent event) {
+        Vec3 copy = start;
+        start = start.add(Vec3.directionFromRotation(0.0f, player.getYRot()).scale(0.1));
+        Vec3 end = start.add(Vec3.directionFromRotation(0.0f, player.getYRot()).scale(size));
         
-        List<Vec3d> vecs = getVec3ds(start, 0.1);
-        for (Vec3d vec3d : vecs) {
-            if (vec3d.isInRange(copy, 0.145)) {
-                if (!vec3d.isInRange(copy, 0.135)) {
-                    Vec3d pos = vec3d.add(Vec3d.fromPolar(0.0f, player.getYaw()).multiply(size));
+        List<Vec3> vecs = getVec3ds(start, 0.1);
+        for (Vec3 vec3d : vecs) {
+            if (vec3d.closerThan(copy, 0.145)) {
+                if (!vec3d.closerThan(copy, 0.135)) {
+                    Vec3 pos = vec3d.add(Vec3.directionFromRotation(0.0f, player.getYRot()).scale(size));
                     event.renderer.line(vec3d.x, vec3d.y, vec3d.z, pos.x, pos.y, pos.z, shapeColor.get());
                 }
             }
@@ -183,15 +183,15 @@ public class PlayerShapeESP extends Module {
         drawSphere(player, 0.1, gradation.get(), end, headColor.get(), 2, tickDelta, event);
     }
 
-    private List<Vec3d> getVec3ds(Vec3d vec3d, double radius) {
-        List<Vec3d> vec3ds = new ArrayList<>();
+    private List<Vec3> getVec3ds(Vec3 vec3d, double radius) {
+        List<Vec3> vec3ds = new ArrayList<>();
         
         for (float alpha = 0.0f; alpha < Math.PI; alpha += Math.PI / gradation.get()) {
             for (float beta = 0.0f; beta < 2 * Math.PI; beta += Math.PI / gradation.get()) {
                 double x1 = vec3d.x + radius * Math.cos(beta) * Math.sin(alpha);
                 double y1 = vec3d.y + radius * Math.sin(beta) * Math.sin(alpha);
                 double z1 = vec3d.z + radius * Math.cos(alpha);
-                Vec3d vec = new Vec3d(x1, y1, z1);
+                Vec3 vec = new Vec3(x1, y1, z1);
                 vec3ds.add(vec);
             }
         }

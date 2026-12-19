@@ -6,9 +6,9 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.chat.Component;
 import java.util.List;
 
 public class DeathCoords extends Module {
@@ -88,8 +88,8 @@ public class DeathCoords extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        PlayerEntity player = mc.player;
+        Minecraft mc = Minecraft.getInstance();
+        Player player = mc.player;
         if (player == null) return;
 
         boolean isAlive = player.isAlive();
@@ -172,7 +172,7 @@ public class DeathCoords extends Module {
         if (raw == null) return;
         String msg = format(raw, px, py, pz);
         if (!msg.isEmpty()) {
-            MinecraftClient.getInstance().player.sendMessage(Text.of(msg), false);
+            Minecraft.getInstance().player.sendSystemMessage(Component.literal(msg));
         }
     }
 
@@ -189,6 +189,6 @@ public class DeathCoords extends Module {
             String.format("[IN] %.1f, %.1f, %.1f | D %.1f R %.1f E %s", px, py, pz, distance, radius, entry)
             : String.format("[OUT] %.1f, %.1f, %.1f | D %.1f R %.1f E %s", px, py, pz, distance, radius, entry);
 
-        MinecraftClient.getInstance().player.sendMessage(Text.of(debugMsg), false);
+        Minecraft.getInstance().player.sendSystemMessage(Component.literal(debugMsg));
     }
 }

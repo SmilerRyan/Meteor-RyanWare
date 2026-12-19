@@ -5,7 +5,7 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.network.packet.Packet;
+import net.minecraft.network.protocol.Packet;
 import smilerryan.ryanware.RyanWare;
 
 import java.lang.reflect.Field;
@@ -112,7 +112,7 @@ public class PacketRecorderReplayer extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mode.get() != Mode.Replay || mc.getNetworkHandler() == null) return;
+        if (mode.get() != Mode.Replay || mc.getConnection() == null) return;
 
         while (replayIndex < recordedPackets.size() && !isAllowed(packetIds.get(replayIndex))) {
             replayIndex++;
@@ -136,7 +136,7 @@ public class PacketRecorderReplayer extends Module {
             return;
         }
 
-        mc.getNetworkHandler().sendPacket(recordedPackets.get(replayIndex));
+        mc.getConnection().send(recordedPackets.get(replayIndex));
         replayIndex++;
         delayTimer = replayDelay.get();
     }

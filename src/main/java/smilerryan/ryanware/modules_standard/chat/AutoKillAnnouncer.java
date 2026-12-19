@@ -8,9 +8,9 @@ import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.*;
 
@@ -71,7 +71,7 @@ public class AutoKillAnnouncer extends Module {
 
         if (entity == null) return;
 
-        if (entity instanceof PlayerEntity) {
+        if (entity instanceof Player) {
             if (!enablePlayers.get()) return;
         } else {
             if (!enableMobs.get()) return;
@@ -83,9 +83,9 @@ public class AutoKillAnnouncer extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        if (mc.world == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) return;
 
         tickCounter++;
 
@@ -100,8 +100,8 @@ public class AutoKillAnnouncer extends Module {
 
         if (lastHitEntity.isRemoved()) {
             dead = true;
-        } else if (lastHitEntity instanceof PlayerEntity player) {
-            dead = player.isDead() || player.getHealth() <= 0;
+        } else if (lastHitEntity instanceof Player player) {
+            dead = player.isDeadOrDying() || player.getHealth() <= 0;
         } else {
             dead = !lastHitEntity.isAlive();
         }
@@ -112,7 +112,7 @@ public class AutoKillAnnouncer extends Module {
 
         List<String> messages;
 
-        if (lastHitEntity instanceof PlayerEntity) {
+        if (lastHitEntity instanceof Player) {
             messages = playerMessages.get();
         } else {
             messages = mobMessages.get();

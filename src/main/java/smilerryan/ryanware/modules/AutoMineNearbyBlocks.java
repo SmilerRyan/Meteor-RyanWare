@@ -4,12 +4,15 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.block.Block;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.*;
-import net.minecraft.world.RaycastContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
 
 import java.util.*;
 
@@ -64,10 +67,10 @@ public class AutoMineNearbyBlocks extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         if (targets.isEmpty()) {
-            BlockPos found = findClosestVisibleBlockNear(mc.player.getBlockPos(), searchDistance.get());
+            BlockPos found = findClosestVisibleBlockNear(mc.player.blockPosition(), searchDistance.get());
             if (found != null) {
                 targets.add(found);
             } else if (autoToggle.get()) {
@@ -79,14 +82,14 @@ public class AutoMineNearbyBlocks extends Module {
         int breaks = 0;
         while (!targets.isEmpty() && breaks < breaksPerTick.get()) {
             BlockPos pos = targets.poll();
-            if (pos == null || mc.world.isAir(pos)) continue;
+            if (pos == null || mc.level.isEmptyBlock(pos)) continue;
 
             if (!canSee(pos)) continue;
 
             lookAt(pos);
             if (isBlockReachable(pos)) {
-                mc.interactionManager.updateBlockBreakingProgress(pos, Direction.UP);
-                mc.player.swingHand(Hand.MAIN_HAND);
+                mc.gameMode.continueDestroyBlock(pos, Direction.UP);
+                mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getItemInHand(InteractionHand.MAIN_HAND).getInteractAnimation(), false);
                 breaks++;
 
                 BlockPos chain = findClosestVisibleBlockNear(pos, searchDistance.get());
@@ -105,16 +108,16 @@ public class AutoMineNearbyBlocks extends Module {
         BlockPos closest = null;
         double closestDist = Double.MAX_VALUE;
         int r = (int) Math.ceil(searchRange);
-        BlockPos.Mutable mut = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos mut = new BlockPos.MutableBlockPos();
 
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {
                     mut.set(center.getX() + x, center.getY() + y, center.getZ() + z);
-                    if (!mc.world.isAir(mut) && blocks.get().contains(mc.world.getBlockState(mut).getBlock())) {
-                        double dist = mc.player.squaredDistanceTo(mut.getX() + 0.5, mut.getY() + 0.5, mut.getZ() + 0.5);
+                    if (!mc.level.isEmptyBlock(mut) && blocks.get().contains(mc.level.getBlockState(mut).getBlock())) {
+                        double dist = mc.player.distanceToSqr(mut.getX() + 0.5, mut.getY() + 0.5, mut.getZ() + 0.5);
                         if (dist < closestDist && canSee(mut)) {
-                            closest = mut.toImmutable();
+                            closest = mut.immutable();
                             closestDist = dist;
                         }
                     }
@@ -126,13 +129,13 @@ public class AutoMineNearbyBlocks extends Module {
     }
 
     private boolean canSee(BlockPos pos) {
-        Vec3d eye = mc.player.getCameraPosVec(1f);
-        Vec3d blockCenter = Vec3d.ofCenter(pos);
+        Vec3 eye = mc.player.getEyePosition(1f);
+        Vec3 blockCenter = Vec3.atCenterOf(pos);
 
-        BlockHitResult result = mc.world.raycast(new RaycastContext(
+        BlockHitResult result = mc.level.clip(new ClipContext(
             eye, blockCenter,
-            RaycastContext.ShapeType.OUTLINE,
-            RaycastContext.FluidHandling.NONE,
+            ClipContext.Block.OUTLINE,
+            ClipContext.Fluid.NONE,
             mc.player
         ));
 
@@ -141,15 +144,15 @@ public class AutoMineNearbyBlocks extends Module {
 
     private boolean isBlockReachable(BlockPos pos) {
         double reachDistance = 4.5;
-        Vec3d eyePos = mc.player.getCameraPosVec(1f);
-        Vec3d blockCenter = Vec3d.ofCenter(pos);
+        Vec3 eyePos = mc.player.getEyePosition(1f);
+        Vec3 blockCenter = Vec3.atCenterOf(pos);
 
         if (eyePos.distanceTo(blockCenter) > reachDistance) return false;
 
-        BlockHitResult result = mc.world.raycast(new RaycastContext(
+        BlockHitResult result = mc.level.clip(new ClipContext(
             eyePos, blockCenter,
-            RaycastContext.ShapeType.OUTLINE,
-            RaycastContext.FluidHandling.NONE,
+            ClipContext.Block.OUTLINE,
+            ClipContext.Fluid.NONE,
             mc.player
         ));
 
@@ -157,27 +160,27 @@ public class AutoMineNearbyBlocks extends Module {
     }
 
     private void lookAt(BlockPos pos) {
-        Vec3d center = Vec3d.ofCenter(pos);
-        Vec3d eye = mc.player.getCameraPosVec(1f);
-        Vec3d delta = center.subtract(eye);
+        Vec3 center = Vec3.atCenterOf(pos);
+        Vec3 eye = mc.player.getEyePosition(1f);
+        Vec3 delta = center.subtract(eye);
         double distXZ = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
 
         float yaw = (float) Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90f;
         float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, distXZ));
 
-        mc.player.setYaw(smooth(mc.player.getYaw(), yaw));
-        mc.player.setPitch(smooth(mc.player.getPitch(), pitch));
+        mc.player.setYRot(smooth(mc.player.getYRot(), yaw));
+        mc.player.setXRot(smooth(mc.player.getXRot(), pitch));
     }
 
     private float smooth(float current, float target) {
-        float diff = MathHelper.wrapDegrees(target - current);
+        float diff = Mth.wrapDegrees(target - current);
         float randomness = (float) ((rand.nextDouble() - 0.5) * 0.5);
         return current + diff * 0.2f + randomness;
     }
 
     private void moveToBlock(BlockPos pos) {
-        Vec3d playerPos = mc.player.getEntityPos();
-        Vec3d target = Vec3d.ofCenter(pos);
+        Vec3 playerPos = mc.player.position();
+        Vec3 target = Vec3.atCenterOf(pos);
         double dx = target.x - playerPos.x;
         double dz = target.z - playerPos.z;
         double dy = target.y - playerPos.y;
@@ -189,15 +192,15 @@ public class AutoMineNearbyBlocks extends Module {
             double angle = Math.atan2(dz, dx);
             double vx = Math.cos(angle) * speed;
             double vz = Math.sin(angle) * speed;
-            mc.player.setVelocity(vx, mc.player.getVelocity().y, vz);
+            mc.player.setDeltaMovement(vx, mc.player.getDeltaMovement().y, vz);
         }
 
-        if (dy > 0.5 && mc.player.getVelocity().y <= 0.01) {
-            mc.player.jump();
+        if (dy > 0.5 && mc.player.getDeltaMovement().y <= 0.01) {
+            mc.player.jumpFromGround();
         }
 
         if (flyToReach.get() && dy > 1.2) {
-            mc.player.setVelocity(mc.player.getVelocity().x, 0.42, mc.player.getVelocity().z);
+            mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, 0.42, mc.player.getDeltaMovement().z);
         }
     }
 }

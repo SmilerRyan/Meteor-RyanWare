@@ -2,11 +2,10 @@ package smilerryan.ryanware.modules;
 
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.settings.*;
-import net.minecraft.block.Block;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.BlockPos;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.List;
@@ -42,22 +41,22 @@ public class AntiBlockBreak extends Module {
     }
 
     public void onTick() {
-        if (!isActive() || mc.player == null || mc.world == null) return;
+        if (!isActive() || mc.player == null || mc.level == null) return;
 
         // Only check if left-click is pressed
-        if (GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) != 1) return;
+        if (!mc.mouseHandler.isLeftPressed()) return;
 
         // Make sure player is targeting a block
-        HitResult target = mc.crosshairTarget;
+        HitResult target = mc.hitResult;
         if (!(target instanceof BlockHitResult hit)) return;
 
         BlockPos pos = hit.getBlockPos();
-        Block block = mc.world.getBlockState(pos).getBlock();
+        Block block = mc.level.getBlockState(pos).getBlock();
 
         // Cancel mining if blocked
         if (blockAll.get() || blockedBlocks.get().contains(block)) {
             if (!requireCreative.get() || mc.player.isCreative()) {
-                mc.interactionManager.cancelBlockBreaking();
+                mc.gameMode.stopDestroyBlock();
             }
         }
     }

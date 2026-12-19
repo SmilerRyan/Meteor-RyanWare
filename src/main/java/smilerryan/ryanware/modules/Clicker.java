@@ -4,12 +4,12 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import smilerryan.ryanware.RyanWare;
 
 public class Clicker extends Module {
 
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
 
     public enum Mode {
         NOTHING,
@@ -68,14 +68,14 @@ public class Clicker extends Module {
 
         // LEFT CLICK
         switch (leftMode.get()) {
-            case NOTHING -> mc.options.attackKey.setPressed(false);
+            case NOTHING -> mc.options.keyAttack.setDown(false);
 
-            case HOLD -> mc.options.attackKey.setPressed(true);
+            case HOLD -> mc.options.keyAttack.setDown(true);
 
             case CLICK -> {
-                mc.options.attackKey.setPressed(false);
+                mc.options.keyAttack.setDown(false);
                 if (leftTicks-- <= 0) {
-                    mc.options.attackKey.setPressed(true);
+                    mc.options.keyAttack.setDown(true);
                     leftTicks = leftDelay.get();
                 }
             }
@@ -83,14 +83,14 @@ public class Clicker extends Module {
 
         // RIGHT CLICK
         switch (rightMode.get()) {
-            case NOTHING -> mc.options.useKey.setPressed(false);
+            case NOTHING -> mc.options.keyUse.setDown(false);
 
-            case HOLD -> mc.options.useKey.setPressed(true);
+            case HOLD -> mc.options.keyUse.setDown(true);
 
             case CLICK -> {
-                mc.options.useKey.setPressed(false);
+                mc.options.keyUse.setDown(false);
                 if (rightTicks-- <= 0) {
-                    mc.options.useKey.setPressed(true);
+                    mc.options.keyUse.setDown(true);
                     rightTicks = rightDelay.get();
                 }
             }
@@ -99,8 +99,8 @@ public class Clicker extends Module {
 
     @Override
     public void onDeactivate() {
-        mc.options.attackKey.setPressed(false);
-        mc.options.useKey.setPressed(false);
+        mc.options.keyAttack.setDown(false);
+        mc.options.keyUse.setDown(false);
         leftTicks = 0;
         rightTicks = 0;
     }

@@ -7,9 +7,9 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
 
 public class ElytraFakeRockets extends Module {
     private final Setting<Boolean> playSound = settings.getDefaultGroup().add(new BoolSetting.Builder()
@@ -52,24 +52,24 @@ public class ElytraFakeRockets extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || !(mc.player.isGliding() || (allowWithoutElytra.get() && !mc.player.isOnGround()))) return;
+        if (mc.player == null || !(mc.player.isFallFlying() || (allowWithoutElytra.get() && !mc.player.onGround()))) return;
 
         if (cooldown > 0) cooldown--;
 
-        boolean jumpPressed = mc.options.jumpKey.isPressed();
+        boolean jumpPressed = mc.options.keyJump.isDown();
 
         if (jumpPressed && !wasJumpPressed && cooldown == 0) {
-            Vec3d look = mc.player.getRotationVec(1.0f);
+            Vec3 look = mc.player.getViewVector(1.0f);
 
             // Limit vertical component to max 0.5 for smoother climb
             double vertical = Math.min(look.y, 0.5);
-            Vec3d boostVec = new Vec3d(look.x, vertical, look.z).normalize().multiply(0.6);
+            Vec3 boostVec = new Vec3(look.x, vertical, look.z).normalize().scale(0.6);
 
             // Add to current velocity instead of setting it directly
-            mc.player.setVelocity(mc.player.getVelocity().add(boostVec));
+            mc.player.setDeltaMovement(mc.player.getDeltaMovement().add(boostVec));
 
             if (playSound.get()) {
-                mc.player.playSound(SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0F, 1.0F);
+                mc.player.playSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.0F, 1.0F);
             }
 
             // Spawn flame particles behind player to simulate rocket exhaust
@@ -77,7 +77,7 @@ public class ElytraFakeRockets extends Module {
                 double offsetX = -boostVec.x * i * 0.5;
                 double offsetY = -boostVec.y * i * 0.5;
                 double offsetZ = -boostVec.z * i * 0.5;
-                if (playEffect.get()) mc.world.addParticleClient(ParticleTypes.FLAME,
+                if (playEffect.get()) mc.level.addParticle(ParticleTypes.FLAME,
                     mc.player.getX() + offsetX,
                     mc.player.getY() + offsetY,
                     mc.player.getZ() + offsetZ,
@@ -92,7 +92,7 @@ public class ElytraFakeRockets extends Module {
         wasJumpPressed = jumpPressed;
 
         // Apply slight drag every tick for more natural flight
-        Vec3d velocity = mc.player.getVelocity().multiply(0.99);
-        mc.player.setVelocity(velocity);
+        Vec3 velocity = mc.player.getDeltaMovement().scale(0.99);
+        mc.player.setDeltaMovement(velocity);
     }
 }

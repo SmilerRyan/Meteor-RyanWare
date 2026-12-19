@@ -6,8 +6,8 @@ import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.List;
@@ -71,31 +71,31 @@ public class AutoFollowPlayers extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.world == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) return;
 
-        PlayerEntity target = findClosestPlayer();
+        Player target = findClosestPlayer();
         if (target == null) {
             stopKeys();
             return;
         }
 
-        lookAt(target.getEyePos());
+        lookAt(target.getEyePosition());
 
-        double dist = mc.player.squaredDistanceTo(target);
+        double dist = mc.player.distanceToSqr(target);
 
         if (dist <= minDistance.get() * minDistance.get()) {
             stopKeys();
-            mc.player.setVelocity(0, mc.player.getVelocity().y, 0);
+            mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0);
             return;
         }
 
         if (legitMode.get()) {
             // Normal walk mode
-            mc.options.forwardKey.setPressed(true);
-            mc.options.sprintKey.setPressed(true);
+            mc.options.keyUp.setDown(true);
+            mc.options.keySprint.setDown(true);
             walking = true;
 
-            if (mc.player.horizontalCollision) mc.player.jump();
+            if (mc.player.horizontalCollision) mc.player.jumpFromGround();
         } else {
             // SAFE POSITION ACCESS (NO getPos())
             double dx = target.getX() - mc.player.getX();
@@ -105,33 +105,33 @@ public class AutoFollowPlayers extends Module {
             double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (len == 0) return;
 
-            Vec3d vel = new Vec3d(dx / len, dy / len, dz / len)
-                .multiply(speed.get());
+            Vec3 vel = new Vec3(dx / len, dy / len, dz / len)
+                .scale(speed.get());
 
-            mc.player.setVelocity(vel);
+            mc.player.setDeltaMovement(vel);
 
             // Stop pressing keys so they don’t interfere
-            mc.options.forwardKey.setPressed(false);
-            mc.options.sprintKey.setPressed(false);
-            mc.options.jumpKey.setPressed(false);
-            mc.options.sneakKey.setPressed(false);
+            mc.options.keyUp.setDown(false);
+            mc.options.keySprint.setDown(false);
+            mc.options.keyJump.setDown(false);
+            mc.options.keyShift.setDown(false);
 
             walking = false;
         }
     }
 
-    private PlayerEntity findClosestPlayer() {
-        PlayerEntity closest = null;
+    private Player findClosestPlayer() {
+        Player closest = null;
         double best = Double.MAX_VALUE;
 
-        for (PlayerEntity p : mc.world.getPlayers()) {
+        for (Player p : mc.level.players()) {
             if (p == mc.player) continue;
             if (p.isSpectator()) continue;
 
-            if (!ignoreWalls.get() && !mc.player.canSee(p)) continue;
+            if (!ignoreWalls.get() && !mc.player.hasLineOfSight(p)) continue;
             if (!passesFilter(p)) continue;
 
-            double d = mc.player.squaredDistanceTo(p);
+            double d = mc.player.distanceToSqr(p);
             if (d < best) {
                 best = d;
                 closest = p;
@@ -140,7 +140,7 @@ public class AutoFollowPlayers extends Module {
         return closest;
     }
 
-    private boolean passesFilter(PlayerEntity player) {
+    private boolean passesFilter(Player player) {
         String name = player.getName().getString();
 
         return switch (followMode.get()) {
@@ -156,8 +156,8 @@ public class AutoFollowPlayers extends Module {
         };
     }
 
-    private void lookAt(Vec3d target) {
-        Vec3d eye = mc.player.getEyePos();
+    private void lookAt(Vec3 target) {
+        Vec3 eye = mc.player.getEyePosition();
 
         double dx = target.x - eye.x;
         double dy = target.y - eye.y;
@@ -167,17 +167,17 @@ public class AutoFollowPlayers extends Module {
         float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0F);
         float pitch = (float) -Math.toDegrees(Math.atan2(dy, dist));
 
-        mc.player.setYaw(yaw);
-        mc.player.setPitch(pitch);
+        mc.player.setYRot(yaw);
+        mc.player.setXRot(pitch);
     }
 
     private void stopKeys() {
         if (!walking) return;
 
-        mc.options.forwardKey.setPressed(false);
-        mc.options.sprintKey.setPressed(false);
-        mc.options.jumpKey.setPressed(false);
-        mc.options.sneakKey.setPressed(false);
+        mc.options.keyUp.setDown(false);
+        mc.options.keySprint.setDown(false);
+        mc.options.keyJump.setDown(false);
+        mc.options.keyShift.setDown(false);
 
         walking = false;
     }
@@ -185,6 +185,6 @@ public class AutoFollowPlayers extends Module {
     @Override
     public void onDeactivate() {
         stopKeys();
-        if (mc.player != null) mc.player.setVelocity(Vec3d.ZERO);
+        if (mc.player != null) mc.player.setDeltaMovement(Vec3.ZERO);
     }
 }

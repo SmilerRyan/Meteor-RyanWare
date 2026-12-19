@@ -10,11 +10,11 @@ import meteordevelopment.meteorclient.settings.StringSetting;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ChatCommandSignedC2SPacket;
-import net.minecraft.network.packet.c2s.play.CommandExecutionC2SPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket;
+import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 
 import smilerryan.ryanware.RyanWare;
 
@@ -62,7 +62,7 @@ public class ChatLogger extends Module {
 
     @EventHandler
     private void onReceiveMessage(ReceiveMessageEvent event) {
-        Text t = event.getMessage();
+        Component t = event.getMessage();
         if (t == null) return;
 
         log("[I] " + t.getString());
@@ -79,11 +79,11 @@ public class ChatLogger extends Module {
     private void onSendPacket(PacketEvent.Send e) {
         Packet<?> p = e.packet;
 
-        if (p instanceof CommandExecutionC2SPacket cmd) {
+        if (p instanceof ServerboundChatCommandPacket cmd) {
             log("[O] /" + cmd.command());
         }
 
-        if (p instanceof ChatCommandSignedC2SPacket signed) {
+        if (p instanceof ServerboundChatCommandSignedPacket signed) {
             log("[O] /" + signed.command());
         }
     }
@@ -91,7 +91,7 @@ public class ChatLogger extends Module {
     private void ensureSession() {
         if (logFile != null) return;
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         String player = "unknown";
         if (mc.player != null && mc.player.getGameProfile() != null) {
@@ -99,8 +99,8 @@ public class ChatLogger extends Module {
         }
 
         String server = "singleplayer";
-        if (mc.getCurrentServerEntry() != null) {
-            server = mc.getCurrentServerEntry().address;
+        if (mc.getCurrentServer() != null) {
+            server = mc.getCurrentServer().ip;
         }
 
         String date = new SimpleDateFormat("yyyy-MM-dd").format(new Date());
@@ -115,7 +115,7 @@ public class ChatLogger extends Module {
         if (new File(path).isAbsolute()) {
             logFile = new File(path);
         } else {
-            logFile = new File(mc.runDirectory, path);
+            logFile = new File(mc.gameDirectory, path);
         }
     }
 

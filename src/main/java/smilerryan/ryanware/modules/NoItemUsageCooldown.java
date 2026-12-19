@@ -5,11 +5,11 @@ import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import smilerryan.ryanware.RyanWare;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerInteractionManager;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 
 import java.lang.reflect.Field;
 import java.util.Map;
@@ -21,22 +21,22 @@ public class NoItemUsageCooldown extends Module {
     public NoItemUsageCooldown() {
         super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "No-Item-Usage-Cooldown", "Removes and bypasses all possible item usage cooldowns.");
         try {
-            interactionManagerCooldownField = ClientPlayerInteractionManager.class.getDeclaredField("itemUseCooldown");
+            interactionManagerCooldownField = MultiPlayerGameMode.class.getDeclaredField("itemUseCooldown");
             interactionManagerCooldownField.setAccessible(true);
         } catch (Exception ignored) {}
 
         try {
-            itemUseCooldownField = MinecraftClient.class.getDeclaredField("itemUseCooldown");
+            itemUseCooldownField = Minecraft.class.getDeclaredField("itemUseCooldown");
             itemUseCooldownField.setAccessible(true);
         } catch (Exception ignored) {}
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.interactionManager == null) return;
+        if (mc.player == null || mc.gameMode == null) return;
     
         try {
-            interactionManagerCooldownField.setInt(mc.interactionManager, 0);
+            interactionManagerCooldownField.setInt(mc.gameMode, 0);
         } catch (Exception ignored) {}
     
         try {
@@ -44,16 +44,16 @@ public class NoItemUsageCooldown extends Module {
         } catch (Exception ignored) {}
     
         try {
-            Field cooldownsField = mc.player.getItemCooldownManager().getClass().getDeclaredField("cooldowns");
+            Field cooldownsField = mc.player.getCooldowns().getClass().getDeclaredField("cooldowns");
             cooldownsField.setAccessible(true);
-            Map<Item, ?> cooldowns = (Map<Item, ?>) cooldownsField.get(mc.player.getItemCooldownManager());
+            Map<Item, ?> cooldowns = (Map<Item, ?>) cooldownsField.get(mc.player.getCooldowns());
             cooldowns.clear();
         } catch (Exception ignored) {}
     
-        mc.player.resetTicksSinceLastAttack();
+        mc.player.resetOnlyAttackStrengthTicker();
     
         if (mc.player.isUsingItem()) {
-            mc.player.clearActiveItem();
+            mc.player.stopUsingItem();
         }
 
         try {
@@ -70,16 +70,16 @@ public class NoItemUsageCooldown extends Module {
     
     @EventHandler
     private void onPacketSend(PacketEvent.Send event) {
-        if (!(event.packet instanceof PlayerInteractEntityC2SPacket)) return;
+        if (!(event.packet instanceof ServerboundInteractPacket)) return;
         if (mc.player == null) return;
 
         // Remove cooldown on main hand item after use
-        ItemStack stack = mc.player.getMainHandStack();
+        ItemStack stack = mc.player.getMainHandItem();
         if (!stack.isEmpty()) {
             try {
-                Field cooldownsField = mc.player.getItemCooldownManager().getClass().getDeclaredField("cooldowns");
+                Field cooldownsField = mc.player.getCooldowns().getClass().getDeclaredField("cooldowns");
                 cooldownsField.setAccessible(true);
-                Map<Item, ?> cooldowns = (Map<Item, ?>) cooldownsField.get(mc.player.getItemCooldownManager());
+                Map<Item, ?> cooldowns = (Map<Item, ?>) cooldownsField.get(mc.player.getCooldowns());
                 cooldowns.remove(stack.getItem());
             } catch (Exception ignored) {}
         }

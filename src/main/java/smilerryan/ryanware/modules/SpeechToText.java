@@ -233,7 +233,7 @@ public class SpeechToText extends Module {
         SettingColor sc = overlayColor.get();
         Color c = new Color(sc.r, sc.g, sc.b, sc.a);
 
-        TextRenderer.get().begin(overlayScale.get().floatValue(), false, true);
+        TextRenderer.get().begin(event.graphics, overlayScale.get().floatValue(), false, true);
         TextRenderer.get().render(overlayText, overlayX.get(), overlayY.get(), c);
         TextRenderer.get().end();
     }

@@ -6,9 +6,9 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.sounds.SoundEvents;
 
 import smilerryan.ryanware.RyanWare;
 
@@ -125,14 +125,14 @@ public class PlayerAlerter extends Module {
         if (mc.player == null) return;
 
         if (flashed) {
-            mc.player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 1f, 0.6f);
+            mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 0.6f);
             return;
         }
 
         if (entering)
-            mc.player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 1f, 1.5f);
+            mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.5f);
         else
-            mc.player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 1f, 0.7f);
+            mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 0.7f);
     }
 
 
@@ -144,7 +144,7 @@ public class PlayerAlerter extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.world == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) return;
 
         long now = System.currentTimeMillis();
 
@@ -152,7 +152,7 @@ public class PlayerAlerter extends Module {
         if (vrEnabled.get()) {
             List<String> visible = new ArrayList<>();
 
-            for (PlayerEntity p : mc.world.getPlayers()) {
+            for (Player p : mc.level.players()) {
                 if (p == mc.player) continue;
 
                 String name = p.getName().getString();
@@ -193,7 +193,7 @@ public class PlayerAlerter extends Module {
             List<String> tab = new ArrayList<>();
 
             // gather current tab and process joins
-            for (PlayerListEntry e : mc.getNetworkHandler().getPlayerList()) {
+            for (PlayerInfo e : mc.getConnection().getOnlinePlayers()) {
                 String name = e.getProfile().name();
                 tab.add(name);
 

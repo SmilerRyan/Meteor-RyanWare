@@ -8,14 +8,14 @@ import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.network.packet.s2c.play.ChunkDataS2CPacket;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.chunk.LevelChunk;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.HashSet;
@@ -107,9 +107,9 @@ public class NewChunks extends Module {
 
     @EventHandler
     private void onChunkData(PacketEvent.Receive event) {
-        if (!(event.packet instanceof ChunkDataS2CPacket packet)) return;
+        if (!(event.packet instanceof ClientboundLevelChunkWithLightPacket packet)) return;
 
-        ChunkPos pos = new ChunkPos(packet.getChunkX(), packet.getChunkZ());
+        ChunkPos pos = new ChunkPos(packet.x(), packet.z());
 
         synchronized (chunksLock) {
             if (newChunks.contains(pos) || oldChunks.contains(pos)) return;
@@ -124,13 +124,13 @@ public class NewChunks extends Module {
         }
     }
 
-    private boolean detectNewChunkFromPacket(ChunkDataS2CPacket packet) {
-        ChunkPos pos = new ChunkPos(packet.getChunkX(), packet.getChunkZ());
-        if (mc.world != null) {
-            ChunkPos spawnChunk = new ChunkPos(mc.world.getSpawnPoint().getPos());
+    private boolean detectNewChunkFromPacket(ClientboundLevelChunkWithLightPacket packet) {
+        ChunkPos pos = new ChunkPos(packet.x(), packet.z());
+        if (mc.level != null) {
+            ChunkPos spawnChunk = ChunkPos.containing(mc.level.getRespawnData().pos());
             double distanceFromSpawn = Math.sqrt(
-                Math.pow(pos.x - spawnChunk.x, 2) +
-                Math.pow(pos.z - spawnChunk.z, 2)
+                Math.pow(pos.x() - spawnChunk.x(), 2) +
+                Math.pow(pos.z() - spawnChunk.z(), 2)
             );
             return distanceFromSpawn > 50;
         }
@@ -139,7 +139,7 @@ public class NewChunks extends Module {
 
     @EventHandler
     private void onRender3D(Render3DEvent event) {
-        if (mc.world == null) return;
+        if (mc.level == null) return;
 
         // Clear button handling
         boolean currentClearButtonState = false;
@@ -164,8 +164,8 @@ public class NewChunks extends Module {
     }
 
     private void renderChunk(Render3DEvent event, ChunkPos pos, SettingColor settingColor) {
-        double x1 = pos.getStartX();
-        double z1 = pos.getStartZ();
+        double x1 = pos.getMinBlockX();
+        double z1 = pos.getMinBlockZ();
         double x2 = x1 + 16;
         double z2 = z1 + 16;
 
@@ -180,19 +180,19 @@ public class NewChunks extends Module {
         } else if (renderMode.get() == RenderMode.Overlay) {
             double y1 = yLevel.get();
             double y2 = y1 + overlayHeight.get();
-            Box chunkBox = new Box(x1, y1, z1, x2, y2, z2);
+            AABB chunkBox = new AABB(x1, y1, z1, x2, y2, z2);
             event.renderer.box(chunkBox, color, color, ShapeMode.Both, 0);
         }
     }
 
     private boolean isSingleplayer() {
-        ClientWorld world = mc.world;
-        return mc.isIntegratedServerRunning() || (world != null && mc.getCurrentServerEntry() == null);
+        ClientLevel level = mc.level;
+        return mc.hasSingleplayerServer() || (level != null && mc.getCurrentServer() == null);
     }
 
     private String getServerName() {
-        ServerInfo info = mc.getCurrentServerEntry();
+        ServerData info = mc.getCurrentServer();
         if (info == null) return null;
-        return info.address.replace(":", "_");
+        return info.ip.replace(":", "_");
     }
 }

@@ -5,8 +5,8 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.sounds.SoundEvents;
 
 import smilerryan.ryanware.RyanWare;
 
@@ -40,24 +40,24 @@ public class DurabilityBlocker extends Module {
     private boolean blocked() {
         if (mc.player == null) return false;
 
-        ItemStack stack = mc.player.getMainHandStack();
-        if (stack.isEmpty() || !stack.isDamageable()) return false;
+        ItemStack stack = mc.player.getMainHandItem();
+        if (stack.isEmpty() || !stack.isDamageableItem()) return false;
 
-        int left = stack.getMaxDamage() - stack.getDamage();
+        int left = stack.getMaxDamage() - stack.getDamageValue();
 
         if (left > durabilityThreshold.get()) return false;
 
-        return !(shiftBypass.get() && mc.options.sneakKey.isPressed());
+        return !(shiftBypass.get() && mc.options.keyShift.isDown());
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
         if (blocked()) {
-            mc.options.attackKey.setPressed(false);
-            mc.options.useKey.setPressed(false);
+            mc.options.keyAttack.setDown(false);
+            mc.options.keyUse.setDown(false);
             if (playSound.get()) {
-                if (mc.player.age % 15 == 0) {
-                    mc.player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 0.6f, 0.8f);
+                if (mc.player.tickCount % 15 == 0) {
+                    mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.6f, 0.8f);
                 }
             }
         }

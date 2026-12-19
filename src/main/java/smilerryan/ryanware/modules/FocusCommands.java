@@ -4,7 +4,6 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.events.render.Render2DEvent;
 import meteordevelopment.orbit.EventHandler;
-import org.lwjgl.glfw.GLFW;
 import smilerryan.ryanware.RyanWare;
 
 public class FocusCommands extends Module {
@@ -32,7 +31,7 @@ public class FocusCommands extends Module {
 
     @EventHandler
     private void onRender(Render2DEvent event) {
-        boolean focused = GLFW.glfwGetWindowAttrib(mc.getWindow().getHandle(), GLFW.GLFW_FOCUSED) == 1;
+        boolean focused = mc.getWindow().isFocused();
         if (focused != lastFocused && mc.player != null) {
             String block = focused ? onFocusCommands.get() : onUnfocusCommands.get();
             for (String cmd : block.split(";")) {

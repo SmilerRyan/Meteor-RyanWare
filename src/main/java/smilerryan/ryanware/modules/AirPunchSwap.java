@@ -8,9 +8,9 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.util.hit.HitResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.phys.HitResult;
 import smilerryan.ryanware.RyanWare;
 
 public class AirPunchSwap extends Module {
@@ -51,7 +51,7 @@ public class AirPunchSwap extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null || mc.getNetworkHandler() == null) return;
+        if (mc.player == null || mc.level == null || mc.getConnection() == null) return;
 
         // restore after delay
         if (swapped && ticksRemaining > 0) {
@@ -62,17 +62,17 @@ public class AirPunchSwap extends Module {
             }
         }
 
-        boolean attacking = mc.options.attackKey.isPressed();
+        boolean attacking = mc.options.keyAttack.isDown();
 
         if (!attacking) return;
 
-        ItemStack mainHand = mc.player.getMainHandStack();
+        ItemStack mainHand = mc.player.getMainHandItem();
 
         if (mainHand.isEmpty()) return;
 
         if (onlyAir.get()) {
-            if (mc.crosshairTarget != null
-                && mc.crosshairTarget.getType() != HitResult.Type.MISS) {
+            if (mc.hitResult != null
+                && mc.hitResult.getType() != HitResult.Type.MISS) {
                 return;
             }
         }
@@ -93,8 +93,8 @@ public class AirPunchSwap extends Module {
         // mc.interactionManager.syncSelectedSlot();
 
         // force packet manually too
-        mc.getNetworkHandler().sendPacket(
-            new UpdateSelectedSlotC2SPacket(targetSlot)
+        mc.getConnection().send(
+            new ServerboundSetCarriedItemPacket(targetSlot)
         );
 
         swapped = true;
@@ -113,15 +113,15 @@ public class AirPunchSwap extends Module {
     }
 
     private void restoreSlot() {
-        if (mc.player == null || mc.getNetworkHandler() == null) return;
+        if (mc.player == null || mc.getConnection() == null) return;
 
         if (originalSlot >= 0 && originalSlot <= 8) {
             mc.player.getInventory().setSelectedSlot(originalSlot);
 
             // mc.interactionManager.syncSelectedSlot();
 
-            mc.getNetworkHandler().sendPacket(
-                new UpdateSelectedSlotC2SPacket(originalSlot)
+            mc.getConnection().send(
+                new ServerboundSetCarriedItemPacket(originalSlot)
             );
         }
 

@@ -4,9 +4,9 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.item.Items;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.chat.Component;
 import smilerryan.ryanware.RyanWare;
 
 public class TotemAutoLeave extends Module {
@@ -81,10 +81,10 @@ public class TotemAutoLeave extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         if (!triggered) {
-            ItemStack offhand = mc.player.getOffHandStack();
+            ItemStack offhand = mc.player.getOffhandItem();
             if (offhand.getItem() == Items.TOTEM_OF_UNDYING && offhand.getCount() <= minTotems.get()) {
                 triggered = true;
                 commandIndex = 0;
@@ -93,7 +93,7 @@ public class TotemAutoLeave extends Module {
 
                 // notify mode
                 if (action.get() == Action.Notify) {
-                    mc.player.sendMessage(Text.literal(message.get() + " (You only have " + offhand.getCount() + " totem(s) left)"), false);
+                    mc.player.sendSystemMessage(Component.literal(message.get() + " (You only have " + offhand.getCount() + " totem(s) left)"));
                     toggle();
                     return;
                 }
@@ -103,7 +103,7 @@ public class TotemAutoLeave extends Module {
                 }
 
                 if (action.get() == Action.Disconnect) {
-                    mc.player.networkHandler.getConnection().disconnect(Text.literal(message.get()));
+                    mc.player.connection.getConnection().disconnect(Component.literal(message.get()));
                     toggle();
                 }
             }
@@ -128,12 +128,12 @@ public class TotemAutoLeave extends Module {
             // After commands, handle disconnect if "Both"
             else if (action.get() == Action.Both) {
                 if (!firstActionDone) {
-                    mc.player.networkHandler.getConnection().disconnect(Text.literal(message.get()));
+                    mc.player.connection.getConnection().disconnect(Component.literal(message.get()));
                     toggle();
                 } else if (delayTimer > 0) {
                     delayTimer--;
                 } else {
-                    mc.player.networkHandler.getConnection().disconnect(Text.literal(message.get()));
+                    mc.player.connection.getConnection().disconnect(Component.literal(message.get()));
                     toggle();
                 }
             } else {

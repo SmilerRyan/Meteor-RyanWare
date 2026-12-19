@@ -5,9 +5,10 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Hand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.InteractionHand;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.List;
@@ -20,7 +21,7 @@ public class AutoClickPlayers extends Module {
         Everyone, Friends, Specific, EveryoneExceptSpecific
     }
 
-    public enum ClickType {
+    public enum ContainerInput {
         LeftClick, RightClick
     }
 
@@ -40,9 +41,9 @@ public class AutoClickPlayers extends Module {
         .build()
     );
 
-    private final Setting<ClickType> clickType = sgGeneral.add(new EnumSetting.Builder<ClickType>()
+    private final Setting<ContainerInput> clickType = sgGeneral.add(new EnumSetting.Builder<ContainerInput>()
         .name("click-type")
-        .defaultValue(ClickType.LeftClick)
+        .defaultValue(ContainerInput.LeftClick)
         .build()
     );
 
@@ -92,21 +93,21 @@ public class AutoClickPlayers extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
-        Entity target = mc.targetedEntity;
-        if (!(target instanceof PlayerEntity player)) return;
+        Entity target = mc.crosshairPickEntity;
+        if (!(target instanceof Player player)) return;
         if (player == mc.player) return;
         if (!passesFilter(player)) return;
 
         tickTimer++;
         if (tickTimer < nextDelay) return;
 
-        if (clickType.get() == ClickType.LeftClick) {
-            mc.interactionManager.attackEntity(mc.player, player);
-            mc.player.swingHand(Hand.MAIN_HAND);
+        if (clickType.get() == ContainerInput.LeftClick) {
+            mc.gameMode.attack(mc.player, player);
+            mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getItemInHand(InteractionHand.MAIN_HAND).getInteractAnimation(), false);
         } else {
-            mc.interactionManager.interactEntity(mc.player, player, Hand.MAIN_HAND);
+            mc.gameMode.interact(mc.player, player, new EntityHitResult(player), InteractionHand.MAIN_HAND);
         }
 
         resetDelay();
@@ -119,7 +120,7 @@ public class AutoClickPlayers extends Module {
             : ThreadLocalRandom.current().nextInt(minTicks.get(), maxTicks.get() + 1);
     }
 
-    private boolean passesFilter(PlayerEntity player) {
+    private boolean passesFilter(Player player) {
         String name = player.getGameProfile().name();
 
         return switch (attackMode.get()) {

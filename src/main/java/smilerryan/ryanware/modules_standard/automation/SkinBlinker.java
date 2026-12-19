@@ -4,7 +4,7 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.player.PlayerModelPart;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import smilerryan.ryanware.RyanWare;
 import smilerryan.ryanware.mixins.GameOptionsAccessor;
 
@@ -239,7 +239,7 @@ public class SkinBlinker extends Module {
         }
         
         // Save the options to persist the change
-        mc.options.write();
+        mc.options.save();
     }
 
     private void processModelPart(PlayerModelPart part, boolean enabled, int interval) {
@@ -259,7 +259,7 @@ public class SkinBlinker extends Module {
             }
             
             // Save the options to persist the change
-            mc.options.write();
+            mc.options.save();
             
             // Reset counter
             tickCounters.put(part, 0);

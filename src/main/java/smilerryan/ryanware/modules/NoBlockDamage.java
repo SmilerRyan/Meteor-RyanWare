@@ -5,8 +5,8 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class NoBlockDamage extends Module {
 
@@ -18,16 +18,16 @@ public class NoBlockDamage extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
-        if (!mc.player.isGliding()) return;
-        if (mc.player.getAbilities().creativeMode) return;
+        if (mc.player == null || mc.level == null) return;
+        if (!mc.player.isFallFlying()) return;
+        if (mc.player.getAbilities().instabuild) return;
 
-        Vec3d velocity = mc.player.getVelocity();
-        if (velocity.lengthSquared() < 0.15) return;
+        Vec3 velocity = mc.player.getDeltaMovement();
+        if (velocity.lengthSqr() < 0.15) return;
 
         if (willCollideNextTick(velocity)) {
             // near-zero speed to fully negate damage
-            mc.player.setVelocity(
+            mc.player.setDeltaMovement(
                 velocity.x * 0.1,
                 velocity.y * 0.1,
                 velocity.z * 0.1
@@ -35,13 +35,13 @@ public class NoBlockDamage extends Module {
         }
     }
 
-    private boolean willCollideNextTick(Vec3d velocity) {
-        Box box = mc.player.getBoundingBox();
+    private boolean willCollideNextTick(Vec3 velocity) {
+        AABB box = mc.player.getBoundingBox();
 
         // Expand in actual movement direction (critical)
-        Box future = box.expand(velocity.x, velocity.y, velocity.z);
+        AABB future = box.inflate(velocity.x, velocity.y, velocity.z);
 
         // THIS is the vanilla collision query
-        return mc.world.getBlockCollisions(mc.player, future).iterator().hasNext();
+        return mc.level.getBlockCollisions(mc.player, future).iterator().hasNext();
     }
 }

@@ -1,11 +1,11 @@
 package smilerryan.ryanware.mixins;
 
-import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.gui.components.EditBox;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(TextFieldWidget.class)
+@Mixin(EditBox.class)
 public interface TextFieldWidgetAccessor {
-    @Accessor("text")
+    @Accessor("value")
     void setRawText(String text);
 }

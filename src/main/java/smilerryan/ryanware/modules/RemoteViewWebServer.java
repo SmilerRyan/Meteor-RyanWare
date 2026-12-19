@@ -6,15 +6,15 @@ import smilerryan.ryanware.RyanWare;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.ReceiveMessageEvent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.option.ServerList;
-import net.minecraft.client.util.ScreenshotRecorder;
-import net.minecraft.text.Text;
-import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.client.Screenshot;
+import net.minecraft.network.chat.Component;
+import com.mojang.blaze3d.platform.NativeImage;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ServerInfo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.reflect.Method;
@@ -224,19 +224,19 @@ public class RemoteViewWebServer extends Module {
             String ip = parts[0];
             int port = parts.length > 1 ? Integer.parseInt(parts[1]) : 25565; // default port
 
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
 
             mc.execute(() -> {
-                mc.setScreen(new MultiplayerScreen(new TitleScreen()));
+                mc.gui.setScreen(new JoinMultiplayerScreen(new TitleScreen()));
 
                 try {
-                    // Create ServerInfo; pass null instead of ServerType for compatibility
-                    ServerInfo serverInfo = new ServerInfo(ip + ":" + port, ip + ":" + port, null);
+                    // Create ServerData; pass null instead of ServerType for compatibility
+                    ServerData serverInfo = new ServerData(ip + ":" + port, ip + ":" + port, null);
 
-                    // Call the private connect(ServerInfo) method via reflection
-                    Method connectMethod = MultiplayerScreen.class.getDeclaredMethod("connect", ServerInfo.class);
+                    // Call the private connect(ServerData) method via reflection
+                    Method connectMethod = JoinMultiplayerScreen.class.getDeclaredMethod("connect", ServerData.class);
                     connectMethod.setAccessible(true);
-                    connectMethod.invoke(mc.currentScreen, serverInfo);
+                    connectMethod.invoke(mc.gui.screen(), serverInfo);
 
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -254,17 +254,16 @@ public class RemoteViewWebServer extends Module {
     }
 
     private void handleDisconnect(OutputStream out) throws IOException {
-        if (MeteorClient.mc.world != null) {
+        if (MeteorClient.mc.level != null) {
             MeteorClient.mc.execute(() -> {
-                MeteorClient.mc.world.disconnect(Text.literal("Disconnected"));
-                MeteorClient.mc.disconnect(Text.literal("Disconnected"));
+                MeteorClient.mc.disconnectFromWorld(Component.literal("Disconnected"));
             });
         }
         sendRedirectResponse(out);
     }
 
     private void handleQuitGame(OutputStream out) throws IOException {
-        MeteorClient.mc.execute(MeteorClient.mc::scheduleStop);
+        MeteorClient.mc.execute(MeteorClient.mc::stop);
         sendRedirectResponse(out);
     }
 
@@ -300,7 +299,7 @@ public class RemoteViewWebServer extends Module {
 
             if (postData.startsWith("message=")) {
                 String message = URLDecoder.decode(postData.substring("message=".length()), "UTF-8");
-                if (MeteorClient.mc.player == null || MeteorClient.mc.getNetworkHandler() == null) return;
+                if (MeteorClient.mc.player == null || MeteorClient.mc.getConnection() == null) return;
                 smilerryan.ryanware.utils.SendChat.any(message);
             }
         }
@@ -372,7 +371,7 @@ public class RemoteViewWebServer extends Module {
             return;
         }
 
-        if (MeteorClient.mc.player == null || MeteorClient.mc.getFramebuffer() == null) {
+        if (MeteorClient.mc.player == null || MeteorClient.mc.gameRenderer.mainRenderTarget() == null) {
             return;
         }
 
@@ -382,7 +381,7 @@ public class RemoteViewWebServer extends Module {
         }
 
         MeteorClient.mc.execute(() -> {
-            ScreenshotRecorder.takeScreenshot(MeteorClient.mc.getFramebuffer(), nativeImage -> {
+            Screenshot.takeScreenshot(MeteorClient.mc.gameRenderer.mainRenderTarget(), nativeImage -> {
                 if (nativeImage == null) {
                     isEncoding.set(false);
                     return;
@@ -435,7 +434,7 @@ public class RemoteViewWebServer extends Module {
 
             for (int y = 0; y < originalHeight; y++) {
                 for (int x = 0; x < originalWidth; x++) {
-                    pixels[y * originalWidth + x] = nativeImage.getColorArgb(x, y);
+                    pixels[y * originalWidth + x] = nativeImage.getPixel(x, y);
                 }
             }
             bufferedImage.setRGB(0, 0, originalWidth, originalHeight, pixels, 0, originalWidth);
@@ -457,7 +456,7 @@ public class RemoteViewWebServer extends Module {
                 // Calculate the corresponding X coordinate on the original image
                 int srcX = Math.min((int) (x / scale), originalWidth - 1);
                 
-                pixels[y * newWidth + x] = nativeImage.getColorArgb(srcX, srcY);
+                pixels[y * newWidth + x] = nativeImage.getPixel(srcX, srcY);
             }
         }
 
@@ -493,7 +492,7 @@ public class RemoteViewWebServer extends Module {
 
     private String buildHtmlPage() {
         ServerList servers = new ServerList(MeteorClient.mc);
-        servers.loadFile();
+        servers.load();
 
         StringBuilder html = new StringBuilder();
         html.append("<!DOCTYPE html><html><head><title>Minecraft Remote View</title><style>");
@@ -562,7 +561,7 @@ public class RemoteViewWebServer extends Module {
 
         for (int i = 0; i < servers.size(); i++) {
             String serverName = escapeHtml(servers.get(i).name);
-            String serverAddress = escapeHtml(servers.get(i).address);
+            String serverAddress = escapeHtml(servers.get(i).ip);
             html.append("<form method='GET' action=''>");
             html.append("<button class='server-btn' type='submit' name='connect' value='").append(serverAddress).append("'>");
             html.append(serverName);

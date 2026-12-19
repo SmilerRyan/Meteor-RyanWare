@@ -6,8 +6,8 @@ import meteordevelopment.meteorclient.settings.DoubleSetting;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Box;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
 import smilerryan.ryanware.RyanWare;
 
 public class ElytraFly extends Module {
@@ -45,12 +45,12 @@ public class ElytraFly extends Module {
         .build()
     );
 
-    private final Vec3d[] directions = new Vec3d[] {
-        new Vec3d( 1,  0,  0), new Vec3d(-1,  0,  0),
-        new Vec3d( 0,  0,  1), new Vec3d( 0,  0, -1),
-        new Vec3d( 1,  0,  1), new Vec3d(-1, 0, -1),
-        new Vec3d(-1, 0,  1), new Vec3d( 1, 0, -1),
-        new Vec3d( 0, -1, 0) // down
+    private final Vec3[] directions = new Vec3[] {
+        new Vec3( 1,  0,  0), new Vec3(-1,  0,  0),
+        new Vec3( 0,  0,  1), new Vec3( 0,  0, -1),
+        new Vec3( 1,  0,  1), new Vec3(-1, 0, -1),
+        new Vec3(-1, 0,  1), new Vec3( 1, 0, -1),
+        new Vec3( 0, -1, 0) // down
     };
 
     private static final double MIN_SPEED = 0.1;
@@ -63,30 +63,30 @@ public class ElytraFly extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (!mc.player.isGliding()) return;
+        if (!mc.player.isFallFlying()) return;
 
         double baseSpeed = speed.get();
         double currentSpeed = baseSpeed;
-        Vec3d moveVec = Vec3d.ZERO;
+        Vec3 moveVec = Vec3.ZERO;
 
         boolean isAuto = autoPilot.get() && mc.player.getY() > autoPilotHeight.get();
 
         if (isAuto) {
-            moveVec = mc.player.getRotationVec(1.0f);
+            moveVec = mc.player.getViewVector(1.0f);
         } else {
-            boolean forward = mc.options.forwardKey.isPressed();
-            boolean back    = mc.options.backKey.isPressed();
-            boolean left    = mc.options.leftKey.isPressed();
-            boolean right   = mc.options.rightKey.isPressed();
-            boolean up      = mc.options.jumpKey.isPressed();
-            boolean down    = mc.options.sneakKey.isPressed();
+            boolean forward = mc.options.keyUp.isDown();
+            boolean back    = mc.options.keyDown.isDown();
+            boolean left    = mc.options.keyLeft.isDown();
+            boolean right   = mc.options.keyRight.isDown();
+            boolean up      = mc.options.keyJump.isDown();
+            boolean down    = mc.options.keyShift.isDown();
 
-            Vec3d input = Vec3d.ZERO;
+            Vec3 input = Vec3.ZERO;
 
             if (forward || back || left || right) {
-                float yaw = mc.player.getYaw() * ((float) Math.PI / 180F);
-                Vec3d forwardVec = new Vec3d(-Math.sin(yaw), 0, Math.cos(yaw));
-                Vec3d strafeVec  = new Vec3d(-forwardVec.z, 0, forwardVec.x);
+                float yaw = mc.player.getYRot() * ((float) Math.PI / 180F);
+                Vec3 forwardVec = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+                Vec3 strafeVec  = new Vec3(-forwardVec.z, 0, forwardVec.x);
 
                 if (forward) input = input.add(forwardVec);
                 if (back)    input = input.subtract(forwardVec);
@@ -98,23 +98,23 @@ public class ElytraFly extends Module {
             if (up) input = input.add(0, 1, 0);
             if (down) input = input.add(0, -1, 0);
             
-            if (input.lengthSquared() > 0) {
+            if (input.lengthSqr() > 0) {
                 moveVec = input.normalize();
             } else {
-                moveVec = Vec3d.ZERO;
+                moveVec = Vec3.ZERO;
                 currentSpeed = 0;
             }
         }
 
         if (antiCrash.get()) {
-            Box box = mc.player.getBoundingBox().expand(0.5);
+            AABB box = mc.player.getBoundingBox().inflate(0.5);
             double minFactor = 1.0;
 
-            for (Vec3d dir : directions) {
-                Vec3d norm = dir.normalize();
+            for (Vec3 dir : directions) {
+                Vec3 norm = dir.normalize();
                 for (int i = 1; i <= ANTI_CRASH_RANGE; i++) {
-                    Box checkBox = box.offset(norm.multiply(i));
-                    if (!mc.world.isSpaceEmpty(mc.player, checkBox)) {
+                    AABB checkBox = box.move(norm.scale(i));
+                    if (!mc.level.noCollision(mc.player, checkBox)) {
                         double factor = (double) i / ANTI_CRASH_RANGE;
                         minFactor = Math.min(minFactor, factor);
                         break;
@@ -124,15 +124,15 @@ public class ElytraFly extends Module {
 
             currentSpeed = MIN_SPEED + (baseSpeed - MIN_SPEED) * minFactor;
 
-            float pitch = mc.player.getPitch();
+            float pitch = mc.player.getXRot();
             if (pitch > CRASH_PITCH) {
                 double steepFactor = 1.0 - Math.min((pitch - CRASH_PITCH) / 60.0, 1.0);
                 currentSpeed *= steepFactor;
             }
         }
 
-        Vec3d velocity = moveVec.multiply(currentSpeed);
-        mc.player.setVelocity(velocity.x, velocity.y, velocity.z);
-        mc.player.velocityDirty = true;
+        Vec3 velocity = moveVec.scale(currentSpeed);
+        mc.player.setDeltaMovement(velocity.x, velocity.y, velocity.z);
+        mc.player.needsSync = true;
     }
 }

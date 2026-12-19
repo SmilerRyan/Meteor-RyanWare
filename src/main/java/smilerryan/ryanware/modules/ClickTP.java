@@ -5,12 +5,12 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
 
 public class ClickTP extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -59,7 +59,7 @@ public class ClickTP extends Module {
         .build()
     );
 
-    private Vec3d targetPos = null;
+    private Vec3 targetPos = null;
     private int teleportTimer = 0;
     private boolean isProcessing = false;
 
@@ -81,7 +81,7 @@ public class ClickTP extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
         if (!isActive()) return;
         if (isProcessing) return;
 
@@ -90,7 +90,7 @@ public class ClickTP extends Module {
             return;
         }
 
-        if (mc.options.useKey.isPressed()) {
+        if (mc.options.keyUse.isDown()) {
             handleTeleport();
         }
 
@@ -100,20 +100,20 @@ public class ClickTP extends Module {
     }
 
     private void handleTeleport() {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
         if (!isActive()) return;
         if (isProcessing) return;
         if (teleportTimer > 0) return;
 
-        HitResult hit = mc.crosshairTarget;
+        HitResult hit = mc.hitResult;
         if (hit == null || hit.getType() != HitResult.Type.BLOCK) return;
 
         BlockHitResult blockHit = (BlockHitResult) hit;
         BlockPos blockPos = blockHit.getBlockPos();
-        Vec3d hitPos = hit.getPos();
+        Vec3 hitPos = hit.getLocation();
 
         // Calculate the position to teleport to (slightly above the block)
-        Vec3d target = new Vec3d(
+        Vec3 target = new Vec3(
             hitPos.x,
             blockPos.getY() + 1,
             hitPos.z
@@ -144,7 +144,7 @@ public class ClickTP extends Module {
     private void stepTeleport() {
         if (targetPos == null) return;
 
-        Vec3d playerPos = mc.player.getEntityPos();
+        Vec3 playerPos = mc.player.position();
         double distance = Math.sqrt(
             Math.pow(targetPos.x - playerPos.x, 2) +
             Math.pow(targetPos.y - playerPos.y, 2) +
@@ -160,7 +160,7 @@ public class ClickTP extends Module {
 
         if (distance <= stepSize.get()) {
             // Final teleport to target
-            mc.player.setPosition(targetPos);
+            mc.player.setPos(targetPos);
             targetPos = null;
             teleportTimer = teleportDelay.get();
             return;
@@ -173,25 +173,25 @@ public class ClickTP extends Module {
 
         // Normalize and scale by step size
         double scale = stepSize.get() / distance;
-        Vec3d step = new Vec3d(
+        Vec3 step = new Vec3(
             playerPos.x + dx * scale,
             playerPos.y + dy * scale,
             playerPos.z + dz * scale
         );
 
         // Perform step teleport
-        mc.player.setPosition(step);
+        mc.player.setPos(step);
         teleportTimer = 1;
     }
 
-    private boolean isSafePosition(Vec3d pos) {
+    private boolean isSafePosition(Vec3 pos) {
         BlockPos blockPos = new BlockPos((int) pos.x, (int) pos.y, (int) pos.z);
-        BlockPos blockBelow = blockPos.down();
-        BlockPos blockAbove = blockPos.up();
+        BlockPos blockBelow = blockPos.below();
+        BlockPos blockAbove = blockPos.above();
 
-        BlockState blockBelowState = mc.world.getBlockState(blockBelow);
-        BlockState blockState = mc.world.getBlockState(blockPos);
-        BlockState blockAboveState = mc.world.getBlockState(blockAbove);
+        BlockState blockBelowState = mc.level.getBlockState(blockBelow);
+        BlockState blockState = mc.level.getBlockState(blockPos);
+        BlockState blockAboveState = mc.level.getBlockState(blockAbove);
 
         // Check if the block below is solid
         if (!blockBelowState.isSolid()) return false;

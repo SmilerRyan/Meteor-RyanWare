@@ -3,8 +3,8 @@ package smilerryan.ryanware.modules_standard;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import smilerryan.ryanware.RyanWare;
 
 public class FullBright extends Module {
@@ -16,18 +16,18 @@ public class FullBright extends Module {
     @Override
     public void onDeactivate() {
         if (mc.player != null) {
-            mc.player.removeStatusEffect(StatusEffects.NIGHT_VISION);
+            mc.player.removeEffect(MobEffects.NIGHT_VISION);
         }
     }
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
         if (mc.player == null) return;
-        StatusEffectInstance effect = mc.player.getStatusEffect(StatusEffects.NIGHT_VISION);
+        MobEffectInstance effect = mc.player.getEffect(MobEffects.NIGHT_VISION);
         if (effect == null || effect.getDuration() < 210) {
-            mc.player.addStatusEffect(
-                new StatusEffectInstance(
-                    StatusEffects.NIGHT_VISION,
+            mc.player.addEffect(
+                new MobEffectInstance(
+                    MobEffects.NIGHT_VISION,
                     220,   // duration buffer
                     0,
                     false, // ambient

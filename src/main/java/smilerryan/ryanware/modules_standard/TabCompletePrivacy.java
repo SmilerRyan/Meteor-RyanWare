@@ -5,7 +5,7 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.network.packet.c2s.play.RequestCommandCompletionsC2SPacket;
+import net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket;
 
 import smilerryan.ryanware.RyanWare;
 
@@ -53,9 +53,9 @@ public class TabCompletePrivacy extends Module {
 
     @EventHandler
     private void onSend(PacketEvent.Send event) {
-        if (!(event.packet instanceof RequestCommandCompletionsC2SPacket packet)) return;
+        if (!(event.packet instanceof ServerboundCommandSuggestionPacket packet)) return;
 
-        String command = packet.getPartialCommand();
+        String command = packet.command();
         String lower = command.toLowerCase();
 
         // Block all

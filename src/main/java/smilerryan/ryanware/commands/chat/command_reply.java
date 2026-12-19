@@ -1,13 +1,14 @@
 package smilerryan.ryanware.commands.chat;
 
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.events.game.ReceiveMessageEvent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.command.CommandSource;
+import net.minecraft.client.Minecraft;
 import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 
 import static com.mojang.brigadier.Command.SINGLE_SUCCESS;
@@ -43,7 +44,7 @@ public class command_reply extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(argument("text", StringArgumentType.greedyString())
             .executes(context -> {
                 if (lastWhisperer == null) {

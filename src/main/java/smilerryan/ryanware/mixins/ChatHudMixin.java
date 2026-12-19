@@ -1,8 +1,8 @@
 package smilerryan.ryanware.mixins;
 
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -14,7 +14,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
-@Mixin(ChatHud.class)
+@Mixin(ChatComponent.class)
 public class ChatHudMixin {
 
     private int lastWidth = -1;
@@ -24,7 +24,7 @@ public class ChatHudMixin {
         try {
             Settings settings = Modules.get().get(Settings.class);
             if (settings == null || !settings.s_Chat_MaxWidth.get()) return;
-            Class<?> clazz = ChatHud.class;
+            Class<?> clazz = ChatComponent.class;
             for (Field f : clazz.getDeclaredFields()) {
                 try {
                     Class<?> t = f.getType();
@@ -48,8 +48,8 @@ public class ChatHudMixin {
         try {
             Settings settings = Modules.get().get(Settings.class);
             if (settings == null || !settings.s_Chat_MaxWidth.get()) return;
-            cir.setReturnValue(MinecraftClient.getInstance().getWindow().getScaledWidth() - 10);
-            MinecraftClient.getInstance().options.getChatWidth().setValue(1.0);
+            cir.setReturnValue(Minecraft.getInstance().getWindow().getGuiScaledWidth() - 10);
+            Minecraft.getInstance().options.chatWidth().set(1.0);
         } catch (Throwable ignored) {}
     }
 

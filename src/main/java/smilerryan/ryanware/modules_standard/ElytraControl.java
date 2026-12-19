@@ -8,13 +8,13 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.phys.Vec3;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.List;
@@ -218,7 +218,7 @@ public class ElytraControl extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         if (reflyPending) tickRefly();
 
@@ -265,13 +265,13 @@ public class ElytraControl extends Module {
     private void applyKeeper() {
         if (!keeperPlus.get() || !wasGliding) return;
         if (mc.player == null) return;
-        if (mc.player.isOnGround() || mc.player.isTouchingWater() || mc.player.hasVehicle()
+        if (mc.player.onGround() || mc.player.isInWater() || mc.player.isPassenger()
             || mc.player.getAbilities().flying || !mc.player.isAlive()) {
             wasGliding = false;
             return;
         }
 
-        if (!mc.player.isGliding()) startGliding();
+        if (!mc.player.isFallFlying()) startGliding();
 
         if (!keeperAnnounced) {
             keeperAnnounced = true;
@@ -280,12 +280,12 @@ public class ElytraControl extends Module {
     }
 
     private void tickRefly() {
-        if (mc.player == null || mc.getNetworkHandler() == null) {
+        if (mc.player == null || mc.getConnection() == null) {
             reflyPending = false;
             return;
         }
         if (!chestHasElytra()) return;
-        if (mc.player.isOnGround() || mc.player.isTouchingWater() || mc.player.isGliding()) {
+        if (mc.player.onGround() || mc.player.isInWater() || mc.player.isFallFlying()) {
             reflyPending = false;
             return;
         }
@@ -296,10 +296,10 @@ public class ElytraControl extends Module {
     }
 
     private void startGliding() {
-        if (mc.player == null || mc.getNetworkHandler() == null) return;
-        mc.player.startGliding();
-        mc.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
-            mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+        if (mc.player == null || mc.getConnection() == null) return;
+        mc.player.startFallFlying();
+        mc.getConnection().send(new ServerboundPlayerCommandPacket(
+            mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
     }
 
     private void debug(String message, Object... args) {
@@ -315,30 +315,30 @@ public class ElytraControl extends Module {
     }
 
     private String guardReason() {
-        if (mc.interactionManager == null) return "interaction manager is null";
-        if (mc.currentScreen != null) return "screen open: " + mc.currentScreen.getClass().getSimpleName();
+        if (mc.gameMode == null) return "interaction manager is null";
+        if (mc.gui.screen() != null) return "screen open: " + mc.gui.screen().getClass().getSimpleName();
         if (!cursorStack().isEmpty()) return "cursor holds " + cursorName();
         return "unknown";
     }
 
     private String chestName() {
         if (mc.player == null) return "no player";
-        ItemStack stack = mc.player.getEquippedStack(EquipmentSlot.CHEST);
-        return stack.isEmpty() ? "empty" : stack.getName().getString();
+        ItemStack stack = mc.player.getItemBySlot(EquipmentSlot.CHEST);
+        return stack.isEmpty() ? "empty" : stack.getHoverName().getString();
     }
 
     private String cursorName() {
         ItemStack stack = cursorStack();
-        return stack.isEmpty() ? "empty" : stack.getName().getString();
+        return stack.isEmpty() ? "empty" : stack.getHoverName().getString();
     }
 
     private ItemStack cursorStack() {
         if (mc.player == null) return ItemStack.EMPTY;
-        return mc.player.currentScreenHandler.getCursorStack();
+        return mc.player.containerMenu.getCarried();
     }
 
     private boolean chestHasElytra() {
-        return mc.player != null && mc.player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
+        return mc.player != null && mc.player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA);
     }
 
     private void swapToChestplate() {
@@ -349,7 +349,7 @@ public class ElytraControl extends Module {
             return;
         }
 
-        wasGliding = mc.player.isGliding();
+        wasGliding = mc.player.isFallFlying();
         debug("swap: chestplate at slot %d, chest was %s, gliding=%s", chestplate, chestName(), wasGliding);
         swapChestWith(chestplate);
         settleTicks = SETTLE_TICKS;
@@ -414,25 +414,25 @@ public class ElytraControl extends Module {
         stowedSlot = -1;
         ticksLeft = 0;
         restoreAttempts = 0;
-        reflyPending = refly.get() && mc.player != null && !mc.player.isOnGround();
+        reflyPending = refly.get() && mc.player != null && !mc.player.onGround();
     }
 
     /** Same clicks as a manual swap: pick the item up, drop it on the chest slot, put the old piece back. */
     private void swapChestWith(int inventorySlot) {
         if (inventorySlot < 0 || inventorySlot > 35) return;
-        if (mc.player == null || mc.interactionManager == null) return;
+        if (mc.player == null || mc.gameMode == null) return;
 
         int containerSlot = inventorySlot < 9 ? inventorySlot + 36 : inventorySlot;
-        int syncId = mc.player.currentScreenHandler.syncId;
-        mc.interactionManager.clickSlot(syncId, containerSlot, 0, SlotActionType.PICKUP, mc.player);
-        mc.interactionManager.clickSlot(syncId, CHEST_SLOT, 0, SlotActionType.PICKUP, mc.player);
-        mc.interactionManager.clickSlot(syncId, containerSlot, 0, SlotActionType.PICKUP, mc.player);
+        int containerId = mc.player.containerMenu.containerId;
+        mc.gameMode.handleContainerInput(containerId, containerSlot, 0, ContainerInput.PICKUP, mc.player);
+        mc.gameMode.handleContainerInput(containerId, CHEST_SLOT, 0, ContainerInput.PICKUP, mc.player);
+        mc.gameMode.handleContainerInput(containerId, containerSlot, 0, ContainerInput.PICKUP, mc.player);
     }
 
     private int findSlot(Item item) {
         if (mc.player == null) return -1;
         for (int i = 0; i < 36; i++) {
-            if (mc.player.getInventory().getStack(i).isOf(item)) return i;
+            if (mc.player.getInventory().getItem(i).is(item)) return i;
         }
         return -1;
     }
@@ -455,30 +455,30 @@ public class ElytraControl extends Module {
     }
 
     private boolean canClick() {
-        return mc.interactionManager != null && mc.currentScreen == null && cursorStack().isEmpty();
+        return mc.gameMode != null && mc.gui.screen() == null && cursorStack().isEmpty();
     }
 
     @EventHandler
     private void onPlayerMove(PlayerMoveEvent event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
-        boolean keeperGlide = keeperPlus.get() && wearingChestplate && wasGliding && mc.player.isGliding();
+        boolean keeperGlide = keeperPlus.get() && wearingChestplate && wasGliding && mc.player.isFallFlying();
         if (!keeperGlide && !chestHasElytra()) return;
 
         autoTakeOff();
 
-        if (!mc.player.isGliding()) {
+        if (!mc.player.isFallFlying()) {
             rampedSpeed = 0;
             return;
         }
 
-        if (mc.player.isTouchingWater() && stopInWater.get()) {
+        if (mc.player.isInWater() && stopInWater.get()) {
             startGliding();
             return;
         }
 
-        Vec3d forward = direction(mc.player.getYaw()).multiply(0.1);
-        Vec3d right = direction(mc.player.getYaw() + 90f).multiply(0.1);
+        Vec3 forward = direction(mc.player.getYRot()).scale(0.1);
+        Vec3 right = direction(mc.player.getYRot() + 90f).scale(0.1);
 
         double velX = 0.0;
         double velZ = 0.0;
@@ -495,21 +495,21 @@ public class ElytraControl extends Module {
         boolean movingForward = false;
         boolean movingSideways = false;
 
-        if (mc.options.forwardKey.isPressed()) {
+        if (mc.options.keyUp.isDown()) {
             velX += forward.x * speed * 10.0;
             velZ += forward.z * speed * 10.0;
             movingForward = true;
-        } else if (mc.options.backKey.isPressed()) {
+        } else if (mc.options.keyDown.isDown()) {
             velX -= forward.x * speed * 10.0;
             velZ -= forward.z * speed * 10.0;
             movingForward = true;
         }
 
-        if (mc.options.rightKey.isPressed()) {
+        if (mc.options.keyRight.isDown()) {
             velX += right.x * speed * 10.0;
             velZ += right.z * speed * 10.0;
             movingSideways = true;
-        } else if (mc.options.leftKey.isPressed()) {
+        } else if (mc.options.keyLeft.isDown()) {
             velX -= right.x * speed * 10.0;
             velZ -= right.z * speed * 10.0;
             movingSideways = true;
@@ -521,13 +521,13 @@ public class ElytraControl extends Module {
             velZ *= diagonal;
         }
 
-        if (mc.options.jumpKey.isPressed()) {
+        if (mc.options.keyJump.isDown()) {
             velY += 0.5 * verticalSpeed.get();
-        } else if (mc.options.sneakKey.isPressed()) {
+        } else if (mc.options.keyShift.isDown()) {
             velY -= 0.5 * verticalSpeed.get();
         }
 
-        event.movement = new Vec3d(velX, velY, velZ);
+        event.movement = new Vec3(velX, velY, velZ);
     }
 
     private double nextSpeed() {
@@ -542,17 +542,17 @@ public class ElytraControl extends Module {
     }
 
     private boolean hasDirectionalInput() {
-        return mc.options.forwardKey.isPressed() || mc.options.backKey.isPressed()
-            || mc.options.leftKey.isPressed() || mc.options.rightKey.isPressed();
+        return mc.options.keyUp.isDown() || mc.options.keyDown.isDown()
+            || mc.options.keyLeft.isDown() || mc.options.keyRight.isDown();
     }
 
     private void autoTakeOff() {
         if (incrementJumpTimer) jumpTimer++;
 
-        boolean jumpPressed = mc.options.jumpKey.isPressed();
+        boolean jumpPressed = mc.options.keyJump.isDown();
 
-        if (autoTakeOff.get() && jumpPressed && mc.getNetworkHandler() != null) {
-            if (!lastJumpPressed && !mc.player.isGliding()) {
+        if (autoTakeOff.get() && jumpPressed && mc.getConnection() != null) {
+            if (!lastJumpPressed && !mc.player.isFallFlying()) {
                 jumpTimer = 0;
                 incrementJumpTimer = true;
             }
@@ -561,7 +561,7 @@ public class ElytraControl extends Module {
                 jumpTimer = 0;
                 incrementJumpTimer = false;
                 mc.player.setSprinting(true);
-                mc.player.jump();
+                mc.player.jumpFromGround();
                 startGliding();
             }
         }
@@ -569,14 +569,14 @@ public class ElytraControl extends Module {
         lastJumpPressed = jumpPressed;
     }
 
-    private Vec3d direction(float yaw) {
+    private Vec3 direction(float yaw) {
         double radians = Math.toRadians(yaw);
-        return new Vec3d(-Math.sin(radians), 0.0, Math.cos(radians));
+        return new Vec3(-Math.sin(radians), 0.0, Math.cos(radians));
     }
 
     @Override
     public String getInfoString() {
         if (wearingChestplate) return "chest " + ticksLeft + "t";
-        return mc.player != null && mc.player.isGliding() ? "control" : null;
+        return mc.player != null && mc.player.isFallFlying() ? "control" : null;
     }
 }

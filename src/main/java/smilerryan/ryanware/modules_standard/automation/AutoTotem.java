@@ -7,12 +7,12 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.network.chat.Component;
 
 import smilerryan.ryanware.RyanWare;
 
@@ -54,13 +54,13 @@ public class AutoTotem extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || mc.world == null || mc.interactionManager == null || mc.player.currentScreenHandler == null) return;
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.player.containerMenu == null) return;
 
         // Handle disconnect countdown
         if (disconnectDelay >= 0) {
             disconnectDelay--;
             if (disconnectDelay <= 0) {
-                mc.disconnect(Text.literal("Disconnected"));
+                mc.disconnectFromWorld(Component.literal("Disconnected"));
                 disconnectDelay = -1;
             }
             return;
@@ -83,13 +83,13 @@ public class AutoTotem extends Module {
             return;
         }
 
-        ItemStack offhand = mc.player.getOffHandStack();
-        ItemStack mainhand = mc.player.getMainHandStack();
+        ItemStack offhand = mc.player.getOffhandItem();
+        ItemStack mainhand = mc.player.getMainHandItem();
 
         // Mode: Offhand only
         if (mode.get() == Mode.Offhand) {
             int bestSlot = totemSlots.get(0);
-            if (!isTotem(offhand) || offhand.getCount() < mc.player.getInventory().getStack(bestSlot).getCount()) {
+            if (!isTotem(offhand) || offhand.getCount() < mc.player.getInventory().getItem(bestSlot).getCount()) {
                 moveTotemToOffhand(bestSlot);
             }
         }
@@ -98,13 +98,13 @@ public class AutoTotem extends Module {
         if (mode.get() == Mode.DoubleTotem) {
             if (totemSlots.size() >= 1) {
                 int bestSlot = totemSlots.get(0);
-                if (!isTotem(offhand) || offhand.getCount() < mc.player.getInventory().getStack(bestSlot).getCount()) {
+                if (!isTotem(offhand) || offhand.getCount() < mc.player.getInventory().getItem(bestSlot).getCount()) {
                     moveTotemToOffhand(bestSlot);
                 }
             }
             if (totemSlots.size() >= 2) {
                 int secondSlot = totemSlots.get(1);
-                if (!isTotem(mainhand) || mainhand.getCount() < mc.player.getInventory().getStack(secondSlot).getCount()) {
+                if (!isTotem(mainhand) || mainhand.getCount() < mc.player.getInventory().getItem(secondSlot).getCount()) {
                     moveTotemToSlot(secondSlot, mc.player.getInventory().getSelectedSlot() + 36);
                 }
             }
@@ -114,7 +114,7 @@ public class AutoTotem extends Module {
         if (equipped) hadTotem = true;
 
         if (autoLeave.get() && hadTotem && !equipped && totemSlots.isEmpty()) {
-            mc.setScreen(new TitleScreen());
+            mc.gui.setScreen(new TitleScreen());
             disconnectDelay = 10;
         }
     }
@@ -124,38 +124,38 @@ public class AutoTotem extends Module {
     }
 
     private boolean hasAnyTotem() {
-        PlayerInventory inv = mc.player.getInventory();
-        for (int i = 0; i < inv.size(); i++) {
-            if (isTotem(inv.getStack(i))) return true;
+        Inventory inv = mc.player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (isTotem(inv.getItem(i))) return true;
         }
-        return isTotem(mc.player.getMainHandStack()) || isTotem(mc.player.getOffHandStack());
+        return isTotem(mc.player.getMainHandItem()) || isTotem(mc.player.getOffhandItem());
     }
 
     private List<Integer> getTotemSlotsSorted() {
         List<Integer> slots = new ArrayList<>();
-        PlayerInventory inv = mc.player.getInventory();
+        Inventory inv = mc.player.getInventory();
 
-        for (int i = 0; i < inv.size(); i++) {
-            if (isTotem(inv.getStack(i))) slots.add(i);
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (isTotem(inv.getItem(i))) slots.add(i);
         }
 
-        slots.sort(Comparator.comparingInt((Integer i) -> inv.getStack(i).getCount()).reversed());
+        slots.sort(Comparator.comparingInt((Integer i) -> inv.getItem(i).getCount()).reversed());
         return slots;
     }
 
     private void consolidateTotems(List<Integer> slots) {
         if (slots.size() < 2) return;
 
-        PlayerInventory inv = mc.player.getInventory();
+        Inventory inv = mc.player.getInventory();
         int targetSlot = slots.get(0); // biggest stack target
-        ItemStack targetStack = inv.getStack(targetSlot);
+        ItemStack targetStack = inv.getItem(targetSlot);
 
         for (int i = 1; i < slots.size(); i++) {
             int fromSlot = slots.get(i);
-            ItemStack fromStack = inv.getStack(fromSlot);
+            ItemStack fromStack = inv.getItem(fromSlot);
 
-            if (isTotem(fromStack) && targetStack.getCount() < targetStack.getMaxCount()) {
-                int moveAmount = Math.min(fromStack.getCount(), targetStack.getMaxCount() - targetStack.getCount());
+            if (isTotem(fromStack) && targetStack.getCount() < targetStack.getMaxStackSize()) {
+                int moveAmount = Math.min(fromStack.getCount(), targetStack.getMaxStackSize() - targetStack.getCount());
                 if (moveAmount > 0) {
                     // Pick up from source
                     swapSlot(fromSlot < 9 ? 36 + fromSlot : fromSlot, fromSlot < 9 ? 36 + fromSlot : fromSlot);
@@ -164,7 +164,7 @@ public class AutoTotem extends Module {
                     swapSlot(fromSlot < 9 ? 36 + fromSlot : fromSlot, targetSlot < 9 ? 36 + targetSlot : targetSlot);
 
                     // Update targetStack reference after merging
-                    targetStack = inv.getStack(targetSlot);
+                    targetStack = inv.getItem(targetSlot);
                 }
             }
         }
@@ -179,21 +179,21 @@ public class AutoTotem extends Module {
     }
 
     private void swapSlot(int from, int to) {
-        int max = mc.player.currentScreenHandler.slots.size();
+        int max = mc.player.containerMenu.slots.size();
         if (from < 0 || to < 0 || from >= max || to >= max || from == to) return;
 
-        mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, from, 0, SlotActionType.PICKUP, mc.player);
-        mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, to, 0, SlotActionType.PICKUP, mc.player);
-        mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, from, 0, SlotActionType.PICKUP, mc.player);
+        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, from, 0, ContainerInput.PICKUP, mc.player);
+        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, to, 0, ContainerInput.PICKUP, mc.player);
+        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, from, 0, ContainerInput.PICKUP, mc.player);
     }
 
     private void handleAutoLeave() {
-        ItemStack offhand = mc.player.getOffHandStack();
-        ItemStack mainhand = mc.player.getMainHandStack();
+        ItemStack offhand = mc.player.getOffhandItem();
+        ItemStack mainhand = mc.player.getMainHandItem();
         boolean equipped = isTotem(offhand) || isTotem(mainhand);
 
         if (autoLeave.get() && hadTotem && !equipped) {
-            mc.setScreen(new TitleScreen());
+            mc.gui.setScreen(new TitleScreen());
             disconnectDelay = 10;
         }
     }

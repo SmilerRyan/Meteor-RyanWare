@@ -7,8 +7,6 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.settings.ColorSetting;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.gui.DrawContext;
-import org.lwjgl.glfw.GLFW;
 import smilerryan.ryanware.RyanWare;
 
 public class lessCpuWhenIdle extends Module {
@@ -57,10 +55,10 @@ public class lessCpuWhenIdle extends Module {
         }
 
         // Call if focused and enabled
-        if (mc.isWindowFocused() && runWhenFocused.get()) GLFW.glfwWaitEvents();
+        if (mc.isWindowActive() && runWhenFocused.get()) { try { Thread.sleep(Math.max(1, delayTicks.get())); } catch (InterruptedException ignored) {} }
 
         // Call if unfocused and enabled
-        if (!mc.isWindowFocused() && runWhenUnfocused.get()) GLFW.glfwWaitEvents();
+        if (!mc.isWindowActive() && runWhenUnfocused.get()) { try { Thread.sleep(Math.max(1, delayTicks.get())); } catch (InterruptedException ignored) {} }
 
     }
 

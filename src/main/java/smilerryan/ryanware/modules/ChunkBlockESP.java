@@ -10,15 +10,15 @@ import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.block.Block;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.entity.Entity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.world.Heightmap;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.*;
 
@@ -80,21 +80,21 @@ public class ChunkBlockESP extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.world == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) return;
 
         synchronized (lock) {
             detectedBlocks.clear();
             detectedEntities.clear();
 
-            BlockPos playerPos = mc.player.getBlockPos();
+            BlockPos playerPos = mc.player.blockPosition();
 
             // Scan blocks in a 64-block radius cube
-            for (BlockPos pos : BlockPos.iterate(
-                    playerPos.add(-64, -64, -64),
-                    playerPos.add(64, 64, 64))) {
-                Block block = mc.world.getBlockState(pos).getBlock();
+            for (BlockPos pos : BlockPos.betweenClosed(
+                    playerPos.offset(-64, -64, -64),
+                    playerPos.offset(64, 64, 64))) {
+                Block block = mc.level.getBlockState(pos).getBlock();
                 if (blocksToTrack.get().contains(block)) {
-                    ChunkPos chunkPos = new ChunkPos(pos);
+                    ChunkPos chunkPos = ChunkPos.containing(pos);
                     detectedBlocks.computeIfAbsent(chunkPos, k -> new HashSet<>()).add(pos);
                     if (!notifiedBlocks.contains(pos)) {
                         notifiedBlocks.add(pos);
@@ -104,11 +104,11 @@ public class ChunkBlockESP extends Module {
             }
 
             // Scan entities
-            for (Entity entity : mc.world.getEntities()) {
-                String entityName = entity.getType().getName().getString().toLowerCase();
+            for (Entity entity : mc.level.entitiesForRendering()) {
+                String entityName = entity.getType().getDescription().getString().toLowerCase();
                 for (String trackedEntityName : entitiesToTrack.get()) {
                     if (entityName.contains(trackedEntityName.toLowerCase())) {
-                        ChunkPos chunkPos = new ChunkPos(entity.getBlockPos());
+                        ChunkPos chunkPos = ChunkPos.containing(entity.blockPosition());
                         detectedEntities.computeIfAbsent(chunkPos, k -> new HashSet<>()).add(entity.getId());
                         if (!notifiedEntities.contains(entity.getId())) {
                             notifiedEntities.add(entity.getId());
@@ -131,7 +131,7 @@ public class ChunkBlockESP extends Module {
 
     @EventHandler
     private void onRender3D(Render3DEvent event) {
-        if (mc.world == null) return;
+        if (mc.level == null) return;
 
         synchronized (lock) {
             for (ChunkPos pos : detectedBlocks.keySet()) {
@@ -144,15 +144,15 @@ public class ChunkBlockESP extends Module {
     }
 
     private void renderChunk(Render3DEvent event, ChunkPos chunkPos, Set<BlockPos> blockPositions) {
-        double x1 = chunkPos.getStartX();
-        double z1 = chunkPos.getStartZ();
+        double x1 = chunkPos.getMinBlockX();
+        double z1 = chunkPos.getMinBlockZ();
         double x2 = x1 + 16;
         double z2 = z1 + 16;
-        double y1 = mc.world.getBottomY();
-        double y2 = mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, (int) x1, (int) z1);
+        double y1 = mc.level.getMinY();
+        double y2 = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) x1, (int) z1);
 
-        // Box overlay
-        Box box = new Box(x1, y1, z1, x2, y2, z2);
+        // AABB overlay
+        AABB box = new AABB(x1, y1, z1, x2, y2, z2);
         event.renderer.box(box, overlayColor.get(), overlayColor.get(), ShapeMode.Both, 0);
 
         // Chunk lines
@@ -164,7 +164,7 @@ public class ChunkBlockESP extends Module {
         // Indicators for blocks
         if (blockPositions != null) {
             for (BlockPos bPos : blockPositions) {
-                Box bBox = new Box(bPos.getX(), bPos.getY(), bPos.getZ(),
+                AABB bBox = new AABB(bPos.getX(), bPos.getY(), bPos.getZ(),
                         bPos.getX() + 1, bPos.getY() + 1, bPos.getZ() + 1);
                 event.renderer.box(bBox, lineColor.get(), lineColor.get(), ShapeMode.Both, 0);
             }

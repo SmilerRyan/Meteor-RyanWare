@@ -2,8 +2,9 @@ package smilerryan.ryanware.commands;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.network.chat.Component;
 
 import static com.mojang.brigadier.Command.SINGLE_SUCCESS;
 
@@ -14,7 +15,7 @@ public class Command_GMC extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<net.minecraft.command.CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.executes(context -> {
             toggleGamemode();
             return SINGLE_SUCCESS;
@@ -22,20 +23,20 @@ public class Command_GMC extends Command {
     }
 
     private void toggleGamemode() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
-            boolean nowCreative = !mc.player.getAbilities().creativeMode;
+            boolean nowCreative = !mc.player.getAbilities().instabuild;
 
-            mc.player.getAbilities().allowFlying = nowCreative;
-            mc.player.getAbilities().allowModifyWorld = nowCreative;
-            mc.player.getAbilities().creativeMode = nowCreative;
+            mc.player.getAbilities().mayfly = nowCreative;
+            mc.player.getAbilities().mayBuild = nowCreative;
+            mc.player.getAbilities().instabuild = nowCreative;
             mc.player.getAbilities().flying = nowCreative;
             // flySpeed
             mc.player.getAbilities().invulnerable = nowCreative;
             // walkSpeed
 
             // Just update the client-side abilities, works for singleplayer/LAN
-            mc.player.sendMessage(Text.of("§aYou are now in " + (nowCreative ? "Creative" : "Survival") + " mode!"), false);
+            mc.player.sendSystemMessage(Component.literal("§aYou are now in " + (nowCreative ? "Creative" : "Survival") + " mode!"));
         }
     }
 }

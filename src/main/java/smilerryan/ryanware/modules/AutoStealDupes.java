@@ -4,10 +4,10 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.ContainerInput;
 import smilerryan.ryanware.RyanWare;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,14 +53,14 @@ public class AutoStealDupes extends Module {
     @EventHandler
     private void onTick(TickEvent.Pre event) {
     
-        if (!(mc.currentScreen instanceof GenericContainerScreen containerScreen)) {
+        if (!(mc.gui.screen() instanceof ContainerScreen containerScreen)) {
             return;
         }
 
-        if (mc.interactionManager == null || mc.player == null) return;
+        if (mc.gameMode == null || mc.player == null) return;
 
         String screenTitle = containerScreen.getTitle().getString().toLowerCase().trim();
-        ScreenHandler screenHandler = containerScreen.getScreenHandler();
+        AbstractContainerMenu screenHandler = containerScreen.getMenu();
 
         Pattern DUPE_PATTERN = Pattern.compile("(?i)dupe (.*) to (.*)");
         Matcher matcher = DUPE_PATTERN.matcher(screenTitle);
@@ -91,18 +91,18 @@ public class AutoStealDupes extends Module {
 
         for (int slotIndex : targetSlots) {
             Slot slot = screenHandler.getSlot(slotIndex);
-            if (slot == null || !slot.hasStack()) continue;
-            mc.interactionManager.clickSlot(
-                screenHandler.syncId,slotIndex,
+            if (slot == null || !slot.hasItem()) continue;
+            mc.gameMode.handleContainerInput(
+                screenHandler.containerId,slotIndex,
                 (mode.get() == Mode.PICKUP ? 0 : 1),
-                (mode.get() == Mode.PICKUP ? SlotActionType.QUICK_MOVE : SlotActionType.THROW),
+                (mode.get() == Mode.PICKUP ? ContainerInput.QUICK_MOVE : ContainerInput.THROW),
                 mc.player
             );
             if (oneStackPerTick.get()) return;            
         }
 
         if (autoClose.get()) {
-            mc.player.closeHandledScreen();
+            mc.player.closeContainer();
         }
     }
 }

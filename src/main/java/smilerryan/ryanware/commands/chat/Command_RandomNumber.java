@@ -1,11 +1,12 @@
 package smilerryan.ryanware.commands.chat;
 
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
-import net.minecraft.command.CommandSource;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 import java.util.Random;
 
@@ -18,7 +19,7 @@ public class Command_RandomNumber extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(argument("min", IntegerArgumentType.integer())
             .then(argument("max", IntegerArgumentType.integer())
                 .then(argument("amount", IntegerArgumentType.integer(1))
@@ -54,9 +55,9 @@ public class Command_RandomNumber extends Command {
     }
 
     private void addMessageToChat(String message) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.inGameHud != null && mc.inGameHud.getChatHud() != null) {
-            mc.inGameHud.getChatHud().addMessage(Text.of(message));
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gui != null && mc.gui.hud.getChat() != null) {
+            mc.gui.hud.getChat().addServerSystemMessage(Component.literal(message));
         }
     }
 }

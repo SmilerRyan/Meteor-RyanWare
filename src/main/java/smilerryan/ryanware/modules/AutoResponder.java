@@ -10,10 +10,10 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.dimension.DimensionType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.Holder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.dimension.DimensionType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -103,9 +103,9 @@ public class AutoResponder extends Module {
             if (message.contains("1ACT") || message.contains("2ACT") || message.contains("69X") || message.contains("3ACT")) {
                 
                 // Get player position and dimension
-                MinecraftClient mc = MinecraftClient.getInstance();
-                if (mc.player == null || mc.world == null) {return;}
-                BlockPos playerPos = mc.player.getBlockPos();
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.player == null || mc.level == null) {return;}
+                BlockPos playerPos = mc.player.blockPosition();
 
                 CoordMode currentMode = coordModeSetting.get();
                 int playerX = 0, playerY = 0, playerZ = 0;
@@ -137,8 +137,8 @@ public class AutoResponder extends Module {
                         break;
                 }
 
-                RegistryEntry<DimensionType> dimensionEntry = mc.world.getDimensionEntry();
-                String dimensionIdentifierPath = dimensionEntry.getKey().map(key -> key.getValue().getPath()).orElse("unknown");
+                Holder<DimensionType> dimensionEntry = mc.level.dimensionTypeRegistration();
+                String dimensionIdentifierPath = dimensionEntry.unwrapKey().map(key -> key.identifier().getPath()).orElse("unknown");
 
                 String fakeCoordString1 = + playerX + " " + playerY + " " + playerZ + ", D: " + dimensionIdentifierPath + " 逸ꒋ휵";
                 String fakeCoordString2 = "X: " + playerX + " Y:" + playerY + " Z:" + playerZ;
@@ -162,7 +162,7 @@ public class AutoResponder extends Module {
             smilerryan.ryanware.utils.SendChat.any(responseToSend);
 
             // if (responseToSend.startsWith("/")) {
-            //     MinecraftClient.getInstance().player.networkHandler.sendCommand(responseToSend.substring(1));
+            //     Minecraft.getInstance().player.networkHandler.sendCommand(responseToSend.substring(1));
             // } else {
             //     smilerryan.ryanware.utils.SendChat.chat(responseToSend);
             // }

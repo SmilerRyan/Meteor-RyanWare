@@ -5,9 +5,9 @@ import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ChatCommandSignedC2SPacket;
-import net.minecraft.network.packet.c2s.play.CommandExecutionC2SPacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket;
+import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.*;
@@ -72,9 +72,9 @@ public class CommandRedirector extends Module {
         Packet<?> packet = event.packet;
         String command = null;
 
-        if (packet instanceof CommandExecutionC2SPacket cmdPacket) {
+        if (packet instanceof ServerboundChatCommandPacket cmdPacket) {
             command = "/" + cmdPacket.command();
-        } else if (packet instanceof ChatCommandSignedC2SPacket signedPacket) {
+        } else if (packet instanceof ServerboundChatCommandSignedPacket signedPacket) {
             command = "/" + signedPacket.command();
         }
 

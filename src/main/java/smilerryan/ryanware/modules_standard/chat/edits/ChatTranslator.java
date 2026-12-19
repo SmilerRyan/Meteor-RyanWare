@@ -7,8 +7,8 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -58,7 +58,7 @@ public class ChatTranslator extends Module {
 
     private static final String API_BASE = "https://translate-pa.googleapis.com/v1/translate?params.client=gtx&dataTypes=TRANSLATION&key=AIzaSyDLEeFI5OtFBwYBIoK_jj5m32rZK5CkCXA";
     private final HttpClient httpClient = HttpClient.newHttpClient();
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
 
     public ChatTranslator() {
         super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Chat-Translator", "Translates chat messages via Google Translate.");
@@ -76,8 +76,8 @@ public class ChatTranslator extends Module {
                 String translation = translateChain(original, readingLanguage.get());
 
                 if (translation != null && !original.equalsIgnoreCase(translation)) {
-                    mc.execute(() -> mc.inGameHud.getChatHud().addMessage(
-                        Text.literal(readingPrefix.get().replace("&", "§") + translation)
+                    mc.execute(() -> mc.gui.hud.getChat().addServerSystemMessage(
+                        Component.literal(readingPrefix.get().replace("&", "§") + translation)
                     ));
                 }
             } catch (Exception e) {

@@ -6,7 +6,7 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.StringListSetting;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.gui.screen.DeathScreen;
+import net.minecraft.client.gui.screens.DeathScreen;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.ArrayList;
@@ -37,7 +37,7 @@ public class AutoRespawn extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.world == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) return;
         if (!worldActive) {
             worldActive = true;
             joinGraceTicks = 0;
@@ -46,9 +46,9 @@ public class AutoRespawn extends Module {
             waitingForCommands = false;
             return;
         }
-        if (mc.currentScreen instanceof DeathScreen) {
-            mc.player.requestRespawn();
-            mc.setScreen(null);
+        if (mc.gui.screen() instanceof DeathScreen) {
+            mc.player.respawn();
+            mc.gui.setScreen(null);
             waitingForCommands = true;
             commandQueue.clear();
             commandQueue.addAll(commands.get());

@@ -10,11 +10,11 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.packet.s2c.play.CommandSuggestionsS2CPacket;
-import net.minecraft.text.Text;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -54,7 +54,7 @@ public class PlayerHider extends Module {
     private final Map<String, Entry> replacementMap = new HashMap<>();
     private final Map<String, Entry> fakeToRealMap = new HashMap<>();
     private final Map<UUID, String> originalProfileNames = new HashMap<>();
-    private final Map<UUID, Text> originalEntryDisplayNames = new HashMap<>();
+    private final Map<UUID, Component> originalEntryDisplayNames = new HashMap<>();
     private final Map<UUID, com.mojang.authlib.properties.PropertyMap> originalSkins = new HashMap<>();
     private static Field gameProfileNameField;
 
@@ -103,8 +103,8 @@ public class PlayerHider extends Module {
     }
 
     private void applyToPlayerList() {
-        if (mc == null || mc.getNetworkHandler() == null) return;
-        for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
+        if (mc == null || mc.getConnection() == null) return;
+        for (PlayerInfo entry : mc.getConnection().getOnlinePlayers()) {
             if (entry == null || entry.getProfile() == null) continue;
             GameProfile profile = entry.getProfile();
             UUID id = profile.id();
@@ -115,9 +115,9 @@ public class PlayerHider extends Module {
             if (replacementEntry != null) {
                 if (!originalProfileNames.containsKey(id)) originalProfileNames.put(id, currentName);
                 try {
-                    if (!originalEntryDisplayNames.containsKey(id)) originalEntryDisplayNames.put(id, entry.getDisplayName());
-                    if (!replacementEntry.display.isEmpty()) entry.setDisplayName(Text.of(replacementEntry.display));
-                    else entry.setDisplayName(null);
+                    if (!originalEntryDisplayNames.containsKey(id)) originalEntryDisplayNames.put(id, entry.getTabListDisplayName());
+                    if (!replacementEntry.display.isEmpty()) entry.setTabListDisplayName(Component.literal(replacementEntry.display));
+                    else entry.setTabListDisplayName(null);
                 } catch (Throwable ignored) {}
                 if (!replacementEntry.profile.isEmpty()) setProfileName(profile, replacementEntry.profile);
                 if (!replacementEntry.skin.equals("0")) hidePlayerSkin(profile, replacementEntry.skin);
@@ -126,8 +126,8 @@ public class PlayerHider extends Module {
     }
 
     private void applyToWorldPlayers() {
-        if (mc == null || mc.world == null) return;
-        for (var player : mc.world.getPlayers()) {
+        if (mc == null || mc.level == null) return;
+        for (var player : mc.level.players()) {
             if (player == null) continue;
             GameProfile profile = player.getGameProfile();
             if (profile == null) continue;
@@ -156,13 +156,13 @@ public class PlayerHider extends Module {
 
         try {
             GameProfile newProfile = new GameProfile(profile.id(), newName);
-            if (mc != null && mc.getNetworkHandler() != null) {
-                for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
+            if (mc != null && mc.getConnection() != null) {
+                for (PlayerInfo entry : mc.getConnection().getOnlinePlayers()) {
                     if (entry != null && entry.getProfile() == profile) replaceGameProfileField(entry, newProfile);
                 }
             }
-            if (mc != null && mc.world != null) {
-                for (var p : mc.world.getPlayers()) {
+            if (mc != null && mc.level != null) {
+                for (var p : mc.level.players()) {
                     try {
                         GameProfile gp = p.getGameProfile();
                         if (gp == profile) replaceGameProfileField(p, newProfile);
@@ -195,12 +195,12 @@ public class PlayerHider extends Module {
             }
         } catch (Throwable ignored) {}
         try {
-            if (originalEntryDisplayNames.containsKey(id) && mc != null && mc.getNetworkHandler() != null) {
-                for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
+            if (originalEntryDisplayNames.containsKey(id) && mc != null && mc.getConnection() != null) {
+                for (PlayerInfo entry : mc.getConnection().getOnlinePlayers()) {
                     if (entry == null || entry.getProfile() == null) continue;
                     if (id.equals(entry.getProfile().id())) {
-                        Text orig = originalEntryDisplayNames.remove(id);
-                        try { entry.setDisplayName(orig); } catch (Throwable ignored) {}
+                        Component orig = originalEntryDisplayNames.remove(id);
+                        try { entry.setTabListDisplayName(orig); } catch (Throwable ignored) {}
                     }
                 }
             }
@@ -236,8 +236,8 @@ public class PlayerHider extends Module {
     @Override
     public void onDeactivate() {
         if (mc != null) {
-            if (mc.getNetworkHandler() != null) {
-                for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
+            if (mc.getConnection() != null) {
+                for (PlayerInfo entry : mc.getConnection().getOnlinePlayers()) {
                     if (entry == null || entry.getProfile() == null) continue;
                     UUID id = entry.getProfile().id();
                     if (originalProfileNames.containsKey(id)) {
@@ -248,7 +248,7 @@ public class PlayerHider extends Module {
                         } catch (Throwable ignored) {}
                     }
                     if (originalEntryDisplayNames.containsKey(entry.getProfile().id())) {
-                        try { entry.setDisplayName(originalEntryDisplayNames.get(entry.getProfile().id())); } catch (Throwable ignored) {}
+                        try { entry.setTabListDisplayName(originalEntryDisplayNames.get(entry.getProfile().id())); } catch (Throwable ignored) {}
                     }
                     if (originalSkins.containsKey(id)) {
                         try {
@@ -259,8 +259,8 @@ public class PlayerHider extends Module {
                 }
             }
 
-            if (mc.world != null) {
-                for (var player : mc.world.getPlayers()) {
+            if (mc.level != null) {
+                for (var player : mc.level.players()) {
                     if (player == null) continue;
                     GameProfile profile = player.getGameProfile();
                     if (profile == null) continue;
@@ -326,7 +326,7 @@ public class PlayerHider extends Module {
             }
         }
 
-        if (hasPlayer) event.setMessage(Text.of(msg));
+        if (hasPlayer) event.setMessage(Component.literal(msg));
     }
 
     private static class Entry {
@@ -375,17 +375,17 @@ public class PlayerHider extends Module {
     // -----------------------------
     // Mixin for command tab completion
     // -----------------------------
-    @Mixin(ClientPlayNetworkHandler.class)
+    @Mixin(ClientPacketListener.class)
     public static class PlayerHiderMixin {
         @Inject(method = "onCommandSuggestions", at = @At("HEAD"), cancellable = true)
-        private void injectCommandSuggestions(CommandSuggestionsS2CPacket packet, CallbackInfo ci) {
+        private void injectCommandSuggestions(ClientboundCommandSuggestionsPacket packet, CallbackInfo ci) {
             PlayerHider module = PlayerHider.INSTANCE;
             if (module == null || !module.replacePlayers.get()) return;
 
             try {
-                Field fInput = CommandSuggestionsS2CPacket.class.getDeclaredField("input");
-                Field fStart = CommandSuggestionsS2CPacket.class.getDeclaredField("start");
-                Field fSuggestions = CommandSuggestionsS2CPacket.class.getDeclaredField("suggestions");
+                Field fInput = ClientboundCommandSuggestionsPacket.class.getDeclaredField("input");
+                Field fStart = ClientboundCommandSuggestionsPacket.class.getDeclaredField("start");
+                Field fSuggestions = ClientboundCommandSuggestionsPacket.class.getDeclaredField("suggestions");
                 fInput.setAccessible(true);
                 fStart.setAccessible(true);
                 fSuggestions.setAccessible(true);

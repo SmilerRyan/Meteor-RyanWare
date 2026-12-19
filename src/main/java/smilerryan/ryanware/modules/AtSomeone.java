@@ -7,8 +7,8 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Random;
 
 public class AtSomeone extends Module {
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
     private final Random random = new Random();
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -44,36 +44,36 @@ public class AtSomeone extends Module {
         String msg = event.getMessage().getString().toLowerCase();
         if (!msg.contains("@someone")) return;
 
-        if (mc.player == null || mc.getNetworkHandler() == null) return;
-        Collection<PlayerListEntry> playersCollection = mc.getNetworkHandler().getPlayerList();
+        if (mc.player == null || mc.getConnection() == null) return;
+        Collection<PlayerInfo> playersCollection = mc.getConnection().getOnlinePlayers();
         if (playersCollection.isEmpty()) return;
 
-        List<PlayerListEntry> players = new ArrayList<>(playersCollection);
+        List<PlayerInfo> players = new ArrayList<>(playersCollection);
         int count = msg.split("@someone", -1).length - 1; // number of occurrences
 
         StringBuilder reply = new StringBuilder("> ");
 
         switch (mode.get()) {
             case AlwaysOne -> {
-                PlayerListEntry randomPlayer = players.get(random.nextInt(players.size()));
+                PlayerInfo randomPlayer = players.get(random.nextInt(players.size()));
                 reply.append(randomPlayer.getProfile().name());
             }
 
             case RandomDuplicates -> {
                 for (int i = 0; i < count; i++) {
-                    PlayerListEntry randomPlayer = players.get(random.nextInt(players.size()));
+                    PlayerInfo randomPlayer = players.get(random.nextInt(players.size()));
                     reply.append(randomPlayer.getProfile().name());
                     if (i < count - 1) reply.append(" ");
                 }
             }
 
             case RandomNoDuplicates -> {
-                List<PlayerListEntry> pool = new ArrayList<>(players);
+                List<PlayerInfo> pool = new ArrayList<>(players);
                 for (int i = 0; i < count; i++) {
                     if (pool.isEmpty()) {
                         reply.append("no-one");
                     } else {
-                        PlayerListEntry chosen = pool.remove(random.nextInt(pool.size()));
+                        PlayerInfo chosen = pool.remove(random.nextInt(pool.size()));
                         reply.append(chosen.getProfile().name());
                     }
                     if (i < count - 1) reply.append(" ");

@@ -8,15 +8,15 @@ import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.player.PlayerUtils;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.item.Item;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.ArrayList;
@@ -86,7 +86,7 @@ public class Excavator extends Module {
 
     private boolean manualControl = false;
     private int stuckTicks = 0;
-    private Vec3d lastPos;
+    private Vec3 lastPos;
 
     @Override
     public void onActivate() {
@@ -108,7 +108,7 @@ public class Excavator extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         handleSelection();
 
@@ -117,7 +117,7 @@ public class Excavator extends Module {
         current = blocksToMine.get(index);
         if (current == null) return;
 
-        BlockState stateAt = mc.world.getBlockState(current);
+        BlockState stateAt = mc.level.getBlockState(current);
 
         handleStuckDetection();
 
@@ -139,7 +139,7 @@ public class Excavator extends Module {
     /* ---------------- STUCK / MANUAL CONTROL ---------------- */
 
     private void handleStuckDetection() {
-        Vec3d curPos = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        Vec3 curPos = new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ());
 
         if (lastPos == null) lastPos = curPos;
 
@@ -148,12 +148,12 @@ public class Excavator extends Module {
 
         boolean notMoving = moved < 0.01;
         boolean playerInput =
-            mc.options.forwardKey.isPressed()
-                || mc.options.backKey.isPressed()
-                || mc.options.leftKey.isPressed()
-                || mc.options.rightKey.isPressed()
-                || mc.options.jumpKey.isPressed()
-                || mc.options.sneakKey.isPressed();
+            mc.options.keyUp.isDown()
+                || mc.options.keyDown.isDown()
+                || mc.options.keyLeft.isDown()
+                || mc.options.keyRight.isDown()
+                || mc.options.keyJump.isDown()
+                || mc.options.keyShift.isDown();
 
         if (state == State.MOVE && notMoving && !playerInput) {
             stuckTicks++;
@@ -180,8 +180,8 @@ public class Excavator extends Module {
     /* ---------------- SELECTION ---------------- */
 
     private void handleSelection() {
-        if (!(mc.crosshairTarget instanceof BlockHitResult hit)) return;
-        if (!mc.options.attackKey.isPressed()) return;
+        if (!(mc.hitResult instanceof BlockHitResult hit)) return;
+        if (!mc.options.keyAttack.isDown()) return;
 
         BlockPos pos = hit.getBlockPos();
 
@@ -209,9 +209,9 @@ public class Excavator extends Module {
                 for (int z = minZ; z <= maxZ; z++) {
 
                     BlockPos p = new BlockPos(x, y, z);
-                    BlockState s = mc.world.getBlockState(p);
+                    BlockState s = mc.level.getBlockState(p);
 
-                    if (s.getHardness(mc.world, p) < 0) continue;
+                    if (s.getDestroySpeed(mc.level, p) < 0) continue;
 
                     if (filler.get()) {
                         if (!s.getBlock().equals(fillerBlock.get()) || s.isAir()) {
@@ -268,8 +268,8 @@ public class Excavator extends Module {
 
         breakSide = Direction.UP;
 
-        mc.interactionManager.attackBlock(current, breakSide);
-        mc.player.swingHand(Hand.MAIN_HAND);
+        mc.gameMode.startDestroyBlock(current, breakSide);
+        mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getItemInHand(InteractionHand.MAIN_HAND).getInteractAnimation(), false);
 
         state = State.BREAK;
     }
@@ -277,15 +277,15 @@ public class Excavator extends Module {
     private void handleBreak() {
         if (manualControl) return;
 
-        BlockState s = mc.world.getBlockState(current);
+        BlockState s = mc.level.getBlockState(current);
 
         if (s.isAir()) {
             next();
             return;
         }
 
-        mc.interactionManager.updateBlockBreakingProgress(current, breakSide);
-        mc.player.swingHand(Hand.MAIN_HAND);
+        mc.gameMode.continueDestroyBlock(current, breakSide);
+        mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getItemInHand(InteractionHand.MAIN_HAND).getInteractAnimation(), false);
     }
 
     private void handleFill(BlockState stateAt) {
@@ -310,32 +310,32 @@ public class Excavator extends Module {
     /* ---------------- MOVEMENT ---------------- */
 
     private void moveToward(BlockPos p) {
-        Vec3d pos = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
-        Vec3d target = Vec3d.ofCenter(p);
+        Vec3 pos = new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        Vec3 target = Vec3.atCenterOf(p);
 
         double dx = target.x - pos.x;
         double dz = target.z - pos.z;
 
         float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
-        mc.player.setYaw(yaw);
+        mc.player.setYRot(yaw);
 
-        mc.options.forwardKey.setPressed(true);
+        mc.options.keyUp.setDown(true);
 
         if (useFlight.get() && mc.player.getAbilities().flying) {
             double dy = target.y - pos.y;
 
-            mc.options.jumpKey.setPressed(dy > 0.2);
-            mc.options.sneakKey.setPressed(dy < -0.2);
+            mc.options.keyJump.setDown(dy > 0.2);
+            mc.options.keyShift.setDown(dy < -0.2);
         }
     }
 
     private void stopMove() {
-        mc.options.forwardKey.setPressed(false);
-        mc.options.backKey.setPressed(false);
-        mc.options.leftKey.setPressed(false);
-        mc.options.rightKey.setPressed(false);
-        mc.options.jumpKey.setPressed(false);
-        mc.options.sneakKey.setPressed(false);
+        mc.options.keyUp.setDown(false);
+        mc.options.keyDown.setDown(false);
+        mc.options.keyLeft.setDown(false);
+        mc.options.keyRight.setDown(false);
+        mc.options.keyJump.setDown(false);
+        mc.options.keyShift.setDown(false);
     }
 
     /* ---------------- UTIL ---------------- */
@@ -346,13 +346,13 @@ public class Excavator extends Module {
     }
 
     private double distance(BlockPos p) {
-        Vec3d pos = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
-        return pos.distanceTo(Vec3d.ofCenter(p));
+        Vec3 pos = new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        return pos.distanceTo(Vec3.atCenterOf(p));
     }
 
     private void lookAt(BlockPos p) {
-        Vec3d eye = new Vec3d(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ());
-        Vec3d c = Vec3d.ofCenter(p);
+        Vec3 eye = new Vec3(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ());
+        Vec3 c = Vec3.atCenterOf(p);
 
         double dx = c.x - eye.x;
         double dy = c.y - eye.y;
@@ -363,7 +363,7 @@ public class Excavator extends Module {
         float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
         float pitch = (float) -Math.toDegrees(Math.atan2(dy, d));
 
-        mc.player.setYaw(yaw);
-        mc.player.setPitch(pitch);
+        mc.player.setYRot(yaw);
+        mc.player.setXRot(pitch);
     }
 }

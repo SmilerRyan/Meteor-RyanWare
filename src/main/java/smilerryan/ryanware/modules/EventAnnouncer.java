@@ -6,13 +6,13 @@ import meteordevelopment.meteorclient.events.entity.player.InteractItemEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.block.Block;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.item.BlockItem; // <-- NEW IMPORT
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.Hand;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.InteractionHand;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.HashMap;
@@ -120,7 +120,7 @@ public class EventAnnouncer extends Module {
         if (mc.player == null) return;
 
         // FIX: Check if the item held is a BlockItem to ensure it is a placement attempt.
-        ItemStack itemStack = mc.player.getStackInHand(event.hand);
+        ItemStack itemStack = mc.player.getItemInHand(event.hand);
 
         if (itemStack.getItem() instanceof BlockItem) {
             // If the player is holding a block item, this is a placement. 
@@ -136,7 +136,7 @@ public class EventAnnouncer extends Module {
 
         if (mc.player == null) return;
 
-        ItemStack stack = mc.player.getStackInHand(event.hand);
+        ItemStack stack = mc.player.getItemInHand(event.hand);
 
         if (stack.isEmpty()) return;
 
@@ -150,7 +150,7 @@ public class EventAnnouncer extends Module {
         if (tickCounter < tickTimeout.get()) return;
         tickCounter = 0;
 
-        ClientPlayerEntity player = mc.player;
+        LocalPlayer player = mc.player;
         if (player == null) return;
         String playerName = player.getName().getString();
 

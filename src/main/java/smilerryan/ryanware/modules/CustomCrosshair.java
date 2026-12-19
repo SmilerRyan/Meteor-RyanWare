@@ -7,7 +7,7 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 
 public class CustomCrosshair extends Module {
@@ -58,16 +58,16 @@ public class CustomCrosshair extends Module {
     }
 
     private void drawCrosshair(Render2DEvent event) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        double cx = mc.getWindow().getScaledWidth() / 2.0;
-        double cy = mc.getWindow().getScaledHeight() / 2.0;
+        Minecraft mc = Minecraft.getInstance();
+        double cx = mc.getWindow().getGuiScaledWidth() / 2.0;
+        double cy = mc.getWindow().getGuiScaledHeight() / 2.0;
         Color c = color.get();
         int sizeVal = size.get();
         int horizontalPosVal = horizontalPos.get();
         int verticalPosVal = verticalPos.get();
 
         float scale = sizeVal/5f;
-        TextRenderer.get().begin(scale, false, true);
+        TextRenderer.get().begin(event.graphics, scale, false, true);
 
         String plusSymbol = "+";
         TextRenderer.get().render(plusSymbol, (int) (cx + horizontalPosVal), (int) (cy + verticalPosVal), c);

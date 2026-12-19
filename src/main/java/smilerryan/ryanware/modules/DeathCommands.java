@@ -82,7 +82,7 @@ public class DeathCommands extends Module {
         if (deathDelayTicks >= 0 && pendingMessage != null) {
             if (deathDelayTicks == 0) {
 
-                if (mc.player != null && mc.player.networkHandler != null) {
+                if (mc.player != null && mc.player.connection != null) {
                     smilerryan.ryanware.utils.SendChat.any(pendingMessage);
                 }
                 pendingMessage = null;

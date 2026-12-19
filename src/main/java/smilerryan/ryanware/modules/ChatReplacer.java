@@ -6,11 +6,11 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.text.Text;
-import net.minecraft.text.TextColor;
-import net.minecraft.text.Style;
-import net.minecraft.util.Formatting;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.network.chat.Style;
+import net.minecraft.ChatFormatting;
 
 import java.io.*;
 import java.util.List;
@@ -102,18 +102,18 @@ public class ChatReplacer extends Module {
         }
 
         if (!output.equals(original) || mode.get() == Mode.NORMALIZE_ONLY) {
-            event.setMessage(Text.literal(output));
+            event.setMessage(Component.literal(output));
         }
     }
 
     private String getServerIdentifier() {
-        if (mc.isInSingleplayer()) return "singleplayer";
+        if (mc.isLocalServer()) return "singleplayer";
 
-        ServerInfo info = mc.getCurrentServerEntry();
-        if (info == null || info.address == null || info.address.isBlank())
+        ServerData info = mc.getCurrentServer();
+        if (info == null || info.ip == null || info.ip.isBlank())
             return "unknown";
 
-        return info.address
+        return info.ip
             .replace('.', '_')
             .replace(':', '_')
             .replace('/', '_')
@@ -131,14 +131,14 @@ public class ChatReplacer extends Module {
         return text;
     }
 
-    private String toLegacyString(Text text) {
+    private String toLegacyString(Component text) {
         StringBuilder out = new StringBuilder();
         text.visit((style, string) -> {
             StringBuilder segment = new StringBuilder("§r");
             TextColor color = style.getColor();
             if (color != null) {
-                Formatting f = getFormatting(color);
-                if (f != null) segment.append("§").append(f.getCode());
+                Character legacy = getLegacyCode(color);
+                if (legacy != null) segment.append('§').append(legacy);
             }
             if (style.isBold()) segment.append("§l");
             if (style.isItalic()) segment.append("§o");
@@ -151,17 +151,25 @@ public class ChatReplacer extends Module {
         return out.toString();
     }
 
-    private Formatting getFormatting(TextColor color) {
+    private Character getLegacyCode(TextColor color) {
         if (color == null) return null;
-        return switch (color.getName()) {
-            case "black" -> Formatting.BLACK; case "dark_blue" -> Formatting.DARK_BLUE;
-            case "dark_green" -> Formatting.DARK_GREEN; case "dark_aqua" -> Formatting.DARK_AQUA;
-            case "dark_red" -> Formatting.DARK_RED; case "dark_purple" -> Formatting.DARK_PURPLE;
-            case "gold" -> Formatting.GOLD; case "gray" -> Formatting.GRAY;
-            case "dark_gray" -> Formatting.DARK_GRAY; case "blue" -> Formatting.BLUE;
-            case "green" -> Formatting.GREEN; case "aqua" -> Formatting.AQUA;
-            case "red" -> Formatting.RED; case "light_purple" -> Formatting.LIGHT_PURPLE;
-            case "yellow" -> Formatting.YELLOW; case "white" -> Formatting.WHITE;
+        return switch (color.getValue()) {
+            case 0x000000 -> '0';
+            case 0x0000AA -> '1';
+            case 0x00AA00 -> '2';
+            case 0x00AAAA -> '3';
+            case 0xAA0000 -> '4';
+            case 0xAA00AA -> '5';
+            case 0xFFAA00 -> '6';
+            case 0xAAAAAA -> '7';
+            case 0x555555 -> '8';
+            case 0x5555FF -> '9';
+            case 0x55FF55 -> 'a';
+            case 0x55FFFF -> 'b';
+            case 0xFF5555 -> 'c';
+            case 0xFF55FF -> 'd';
+            case 0xFFFF55 -> 'e';
+            case 0xFFFFFF -> 'f';
             default -> null;
         };
     }

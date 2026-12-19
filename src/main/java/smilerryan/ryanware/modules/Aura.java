@@ -6,14 +6,15 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.combat.KillAura;
 import meteordevelopment.meteorclient.utils.player.PlayerUtils;
 import smilerryan.ryanware.RyanWare;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.orbit.EventHandler;
 
@@ -91,7 +92,7 @@ public class Aura extends Module {
     );
 
     private Entity targetOverride = null;
-    private Vec3d targetPos = null;
+    private Vec3 targetPos = null;
     private int teleportTimer = 0;
     private boolean isProcessing = false;
 
@@ -115,7 +116,7 @@ public class Aura extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
         if (!isActive()) return;
         if (isProcessing) return;
 
@@ -130,23 +131,23 @@ public class Aura extends Module {
         }
 
         if (targetOverride == null) {
-            if (mc.crosshairTarget != null && mc.crosshairTarget.getType() == HitResult.Type.ENTITY) {
-                EntityHitResult hit = (EntityHitResult) mc.crosshairTarget;
+            if (mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) {
+                EntityHitResult hit = (EntityHitResult) mc.hitResult;
                 targetOverride = hit.getEntity();
-                targetPos = targetOverride.getEntityPos();
+                targetPos = targetOverride.position();
             }
         }
 
         if (targetOverride != null) {
             if (targetPos == null) {
-                targetPos = targetOverride.getEntityPos();
+                targetPos = targetOverride.position();
             }
             stepTeleport();
         } else {
             List<Entity> targets = getTargets();
             if (!targets.isEmpty()) {
                 targetOverride = targets.get(0);
-                targetPos = targetOverride.getEntityPos();
+                targetPos = targetOverride.position();
                 stepTeleport();
             }
         }
@@ -155,7 +156,7 @@ public class Aura extends Module {
     private void stepTeleport() {
         if (targetPos == null || targetOverride == null) return;
 
-        Vec3d playerPos = mc.player.getEntityPos();
+        Vec3 playerPos = mc.player.position();
         double distance = Math.sqrt(
             Math.pow(targetPos.x - playerPos.x, 2) +
             Math.pow(targetPos.y - playerPos.y, 2) +
@@ -170,12 +171,12 @@ public class Aura extends Module {
 
         if (distance <= stepSize.get()) {
             // Final teleport to get in range
-            Vec3d finalPos = new Vec3d(
+            Vec3 finalPos = new Vec3(
                 targetPos.x - (targetPos.x - playerPos.x) * (range.get() / distance),
                 targetPos.y - (targetPos.y - playerPos.y) * (range.get() / distance),
                 targetPos.z - (targetPos.z - playerPos.z) * (range.get() / distance)
             );
-            mc.player.setPosition(finalPos);
+            mc.player.setPos(finalPos);
             teleportTimer = 1;
             return;
         }
@@ -187,31 +188,31 @@ public class Aura extends Module {
 
         // Normalize and scale by step size
         double scale = stepSize.get() / distance;
-        Vec3d step = new Vec3d(
+        Vec3 step = new Vec3(
             playerPos.x + dx * scale,
             playerPos.y + dy * scale,
             playerPos.z + dz * scale
         );
 
         // Perform step teleport
-        mc.player.setPosition(step);
+        mc.player.setPos(step);
         teleportTimer = 1;
     }
 
     private List<Entity> getTargets() {
         List<Entity> targets = new ArrayList<>();
-        Vec3d pos = mc.player.getEntityPos();
-        Box box = new Box(
+        Vec3 pos = mc.player.position();
+        AABB box = new AABB(
             pos.x - range.get(), pos.y - range.get(), pos.z - range.get(),
             pos.x + range.get(), pos.y + range.get(), pos.z + range.get()
         );
 
-        for (Entity entity : mc.world.getOtherEntities(mc.player, box)) {
+        for (Entity entity : mc.level.getEntities((Entity) null, box)) {
             if (!(entity instanceof LivingEntity)) continue;
             if (!entity.isAlive()) continue;
-            if (!throughWalls.get() && !mc.player.canSee(entity)) continue;
+            if (!throughWalls.get() && !mc.player.hasLineOfSight(entity)) continue;
 
-            if (entity instanceof PlayerEntity && players.get()) {
+            if (entity instanceof Player && players.get()) {
                 targets.add(entity);
             } else if (isHostile(entity) && hostiles.get()) {
                 targets.add(entity);
@@ -230,31 +231,31 @@ public class Aura extends Module {
     }
 
     private boolean isHostile(Entity entity) {
-        return entity.getType() == EntityType.ZOMBIE ||
-               entity.getType() == EntityType.SKELETON ||
-               entity.getType() == EntityType.SPIDER ||
-               entity.getType() == EntityType.CREEPER ||
-               entity.getType() == EntityType.ENDERMAN ||
-               entity.getType() == EntityType.WITCH;
+        return entity.getType() == EntityTypes.ZOMBIE ||
+               entity.getType() == EntityTypes.SKELETON ||
+               entity.getType() == EntityTypes.SPIDER ||
+               entity.getType() == EntityTypes.CREEPER ||
+               entity.getType() == EntityTypes.ENDERMAN ||
+               entity.getType() == EntityTypes.WITCH;
     }
 
     private boolean isPassive(Entity entity) {
-        return entity.getType() == EntityType.COW ||
-               entity.getType() == EntityType.PIG ||
-               entity.getType() == EntityType.SHEEP ||
-               entity.getType() == EntityType.CHICKEN;
+        return entity.getType() == EntityTypes.COW ||
+               entity.getType() == EntityTypes.PIG ||
+               entity.getType() == EntityTypes.SHEEP ||
+               entity.getType() == EntityTypes.CHICKEN;
     }
 
     private void attack(Entity target) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
         if (target == null) return;
         if (!target.isAlive()) return;
         if (mc.player.distanceTo(target) > range.get()) return;
-        if (!throughWalls.get() && !mc.player.canSee(target)) return;
+        if (!throughWalls.get() && !mc.player.hasLineOfSight(target)) return;
 
         for (int i = 0; i < attacksPerTick.get(); i++) {
-            mc.interactionManager.attackEntity(mc.player, target);
-            mc.player.swingHand(mc.player.getActiveHand());
+            mc.gameMode.attack(mc.player, target);
+            mc.player.swing(mc.player.getUsedItemHand(), mc.player.getItemInHand(mc.player.getUsedItemHand()).getInteractAnimation(), false);
         }
     }
 } 

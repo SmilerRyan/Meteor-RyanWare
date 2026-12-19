@@ -8,7 +8,7 @@ import meteordevelopment.meteorclient.settings.StringListSetting;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 import smilerryan.ryanware.RyanWare;
 
 import com.mojang.text2speech.Narrator;
@@ -63,7 +63,7 @@ public class ChatSpeaker extends Module {
 
     @EventHandler
     private void onReceiveMessage(ReceiveMessageEvent event) {
-        Text message = event.getMessage();
+        Component message = event.getMessage();
         if (message == null) return;
 
         String text = message.getString();

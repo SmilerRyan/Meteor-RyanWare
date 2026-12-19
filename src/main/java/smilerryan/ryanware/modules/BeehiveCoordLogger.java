@@ -5,9 +5,9 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.passive.BeeEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.bee.Bee;
+import net.minecraft.core.BlockPos;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -39,13 +39,13 @@ public class BeehiveCoordLogger extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.world == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) return;
 
-        for (Entity entity : mc.world.getEntities()) {
-            if (!(entity instanceof BeeEntity bee)) continue;
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof Bee bee)) continue;
             if (mc.player.distanceTo(bee) > range.get()) continue;
 
-            BlockPos flowerPos = bee.getFlowerPos();
+            BlockPos flowerPos = bee.getSavedFlowerPos();
             if (flowerPos != null && !loggedFlowerPositions.contains(flowerPos)) {
                 loggedFlowerPositions.add(flowerPos);
                 String message = String.format("Bee found flower at [%d, %d, %d]", 

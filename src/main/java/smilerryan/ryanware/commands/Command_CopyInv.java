@@ -1,5 +1,7 @@
 package smilerryan.ryanware.commands;
 
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -7,25 +9,22 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
 import meteordevelopment.meteorclient.commands.Command;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.command.CommandSource;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.network.packet.c2s.play.CreativeInventoryActionC2SPacket;
-import net.minecraft.registry.RegistryOps;
-import net.minecraft.text.Text;
+import net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.network.chat.Component;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.CompletableFuture;
 
 import static com.mojang.brigadier.Command.SINGLE_SUCCESS;
-import static net.minecraft.server.command.CommandManager.argument;
-import static net.minecraft.server.command.CommandManager.literal;
 
 public class Command_CopyInv extends Command {
 
@@ -39,7 +38,7 @@ public class Command_CopyInv extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
 
         builder.then(literal("save")
             .then(argument("name", StringArgumentType.word())
@@ -86,7 +85,7 @@ public class Command_CopyInv extends Command {
 
     private void save(String name) {
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc.player == null) return;
 
@@ -96,19 +95,19 @@ public class Command_CopyInv extends Command {
 
         try {
 
-            NbtCompound root = new NbtCompound();
-            NbtList list = new NbtList();
+            CompoundTag root = new CompoundTag();
+            ListTag list = new ListTag();
 
-            RegistryOps<NbtElement> ops = RegistryOps.of(
+            RegistryOps<Tag> ops = RegistryOps.create(
                 NbtOps.INSTANCE,
-                mc.player.getRegistryManager()
+                mc.player.registryAccess()
             );
 
-            for (int i = 0; i < mc.player.getInventory().size(); i++) {
+            for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
 
-                ItemStack stack = mc.player.getInventory().getStack(i);
+                ItemStack stack = mc.player.getInventory().getItem(i);
 
-                NbtCompound slot = new NbtCompound();
+                CompoundTag slot = new CompoundTag();
 
                 slot.putInt("Slot", i);
 
@@ -126,16 +125,14 @@ public class Command_CopyInv extends Command {
 
             NbtIo.write(root, file.toPath());
 
-            mc.player.sendMessage(
-                Text.of("§aSaved inventory as '" + name + "'"),
-                false
+            mc.player.sendSystemMessage(
+                Component.literal("§aSaved inventory as '" + name + "'")
             );
 
         } catch (IOException e) {
 
-            mc.player.sendMessage(
-                Text.of("§cFailed to save inventory."),
-                false
+            mc.player.sendSystemMessage(
+                Component.literal("§cFailed to save inventory.")
             );
         }
     }
@@ -143,7 +140,7 @@ public class Command_CopyInv extends Command {
 
     private void load(String name) {
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc.player == null) return;
 
@@ -153,9 +150,8 @@ public class Command_CopyInv extends Command {
 
         if (!file.exists()) {
 
-            mc.player.sendMessage(
-                Text.of("§cInventory '" + name + "' does not exist."),
-                false
+            mc.player.sendSystemMessage(
+                Component.literal("§cInventory '" + name + "' does not exist.")
             );
 
             return;
@@ -164,38 +160,38 @@ public class Command_CopyInv extends Command {
 
         try {
 
-            NbtCompound root = NbtIo.read(file.toPath());
+            CompoundTag root = NbtIo.read(file.toPath());
 
             if (root == null) return;
 
 
-            NbtList list = root.getList("Inventory")
-                .orElse(new NbtList());
+            ListTag list = root.getList("Inventory")
+                .orElse(new ListTag());
 
 
-            RegistryOps<NbtElement> ops = RegistryOps.of(
+            RegistryOps<Tag> ops = RegistryOps.create(
                 NbtOps.INSTANCE,
-                mc.player.getRegistryManager()
+                mc.player.registryAccess()
             );
 
 
-            mc.player.getInventory().clear();
+            mc.player.getInventory().clearContent();
 
 
             for (int i = 0; i < list.size(); i++) {
 
-                NbtCompound slot = list.getCompound(i)
-                    .orElse(new NbtCompound());
+                CompoundTag slot = list.getCompound(i)
+                    .orElse(new CompoundTag());
 
 
-                int index = slot.getInt("Slot", -1);
+                int index = slot.getIntOr("Slot", -1);
 
 
                 if (index < 0 || !slot.contains("Item"))
                     continue;
 
 
-                NbtElement itemNbt = slot.get("Item");
+                Tag itemNbt = slot.get("Item");
 
 
                 if (itemNbt == null)
@@ -212,13 +208,13 @@ public class Command_CopyInv extends Command {
                     continue;
 
 
-                mc.player.getInventory().setStack(index, stack);
+                mc.player.getInventory().setItem(index, stack);
 
 
-                if (mc.player.getAbilities().creativeMode) {
+                if (mc.player.getAbilities().instabuild) {
 
-                    mc.getNetworkHandler().sendPacket(
-                        new CreativeInventoryActionC2SPacket(
+                    mc.getConnection().send(
+                        new ServerboundSetCreativeModeSlotPacket(
                             index,
                             stack
                         )
@@ -227,22 +223,20 @@ public class Command_CopyInv extends Command {
             }
 
 
-            mc.player.getInventory().markDirty();
-            mc.player.playerScreenHandler.sendContentUpdates();
-            mc.player.currentScreenHandler.sendContentUpdates();
+            mc.player.getInventory().setChanged();
+            mc.player.inventoryMenu.sendAllDataToRemote();
+            mc.player.containerMenu.sendAllDataToRemote();
 
 
-            mc.player.sendMessage(
-                Text.of("§aLoaded inventory '" + name + "'"),
-                false
+            mc.player.sendSystemMessage(
+                Component.literal("§aLoaded inventory '" + name + "'")
             );
 
 
         } catch (IOException e) {
 
-            mc.player.sendMessage(
-                Text.of("§cFailed to load inventory."),
-                false
+            mc.player.sendSystemMessage(
+                Component.literal("§cFailed to load inventory.")
             );
 
             e.printStackTrace();
@@ -252,7 +246,7 @@ public class Command_CopyInv extends Command {
 
     private void delete(String name) {
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc.player == null) return;
 
@@ -262,16 +256,14 @@ public class Command_CopyInv extends Command {
 
         if (file.delete()) {
 
-            mc.player.sendMessage(
-                Text.of("§aDeleted inventory '" + name + "'"),
-                false
+            mc.player.sendSystemMessage(
+                Component.literal("§aDeleted inventory '" + name + "'")
             );
 
         } else {
 
-            mc.player.sendMessage(
-                Text.of("§cFailed to delete inventory."),
-                false
+            mc.player.sendSystemMessage(
+                Component.literal("§cFailed to delete inventory.")
             );
         }
     }

@@ -3,15 +3,15 @@ package smilerryan.ryanware.modules;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import smilerryan.ryanware.RyanWare;
 
 import java.lang.reflect.Constructor;
 
 public class TotemBypass extends Module {
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
 
     public TotemBypass() {
         super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "Totem-Bypass", "Tricks the server into thinking you aren't going to die.");
@@ -19,7 +19,7 @@ public class TotemBypass extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.getNetworkHandler() == null) return;
+        if (mc.player == null || mc.getConnection() == null) return;
 
         // Only send spoofed movement if health is low, indicating totem is likely to trigger
         if (mc.player.getHealth() <= 1.0f) {
@@ -39,15 +39,10 @@ public class TotemBypass extends Module {
         double x = mc.player.getX();
         double y = mc.player.getY() - 0.05; // small downward nudge
         double z = mc.player.getZ();
-        boolean onGround = mc.player.isOnGround();
+        boolean onGround = mc.player.onGround();
 
         try {
-            Class<?> packetClass = PlayerMoveC2SPacket.PositionAndOnGround.class;
-            Constructor<?> constructor = packetClass.getDeclaredConstructors()[0];
-            constructor.setAccessible(true);
-
-            Packet<?> packet = (Packet<?>) constructor.newInstance(x, y, z, onGround);
-            mc.getNetworkHandler().sendPacket(packet);
+            mc.getConnection().send(new ServerboundMovePlayerPacket.Pos(x, y, z, onGround, mc.player.horizontalCollision));
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -57,14 +52,8 @@ public class TotemBypass extends Module {
         double x = mc.player.getX();
         double y = mc.player.getY() - 0.05; // small downward nudge
         double z = mc.player.getZ();
-        boolean onGround = mc.player.isOnGround();
+        boolean onGround = mc.player.onGround();
 
-        // Try to find the constructor for PositionAndOnGround dynamically
-        Class<?> packetClass = PlayerMoveC2SPacket.PositionAndOnGround.class;
-        Constructor<?> constructor = packetClass.getDeclaredConstructors()[0];
-        constructor.setAccessible(true);
-
-        Packet<?> packet = (Packet<?>) constructor.newInstance(x, y, z, onGround);
-        mc.getNetworkHandler().sendPacket(packet);
+        mc.getConnection().send(new ServerboundMovePlayerPacket.Pos(x, y, z, onGround, mc.player.horizontalCollision));
     }
 }

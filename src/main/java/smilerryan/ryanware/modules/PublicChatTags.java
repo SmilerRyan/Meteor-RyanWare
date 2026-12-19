@@ -30,9 +30,9 @@ public class PublicChatTags extends Module {
     }
 
     private String getServerIp() {
-        if (mc.getCurrentServerEntry() != null) {
-            return mc.getCurrentServerEntry().address.toLowerCase();
-        } else if (mc.isInSingleplayer()) {
+        if (mc.getCurrentServer() != null) {
+            return mc.getCurrentServer().ip.toLowerCase();
+        } else if (mc.isLocalServer()) {
             return "singleplayer";
         } else {
             return "unknown";

@@ -4,14 +4,14 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.meteorclient.events.world.TickEvent;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.decoration.ItemFrameEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack; // Added Import
-import net.minecraft.item.Items;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.Box;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.AABB;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.List;
@@ -62,7 +62,7 @@ public class HideItemFrameItems extends Module {
     private final Setting<Boolean> exactMatch = sgName.add(new BoolSetting.Builder()
         .name("exact-name-match").defaultValue(false).build());
 
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
 
     public HideItemFrameItems() {
         super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "Hide-Item-Frame-Items", "Prevents rendering of items in item frames.");
@@ -70,26 +70,26 @@ public class HideItemFrameItems extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.world == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) return;
 
-        Box box = mc.player.getBoundingBox().expand(64);
-        for (ItemFrameEntity frame : mc.world.getEntitiesByClass(ItemFrameEntity.class, box, e -> true)) {
-            ItemStack stackInFrame = frame.getHeldItemStack();
+        AABB box = mc.player.getBoundingBox().inflate(64);
+        for (ItemFrame frame : mc.level.getEntitiesOfClass(ItemFrame.class, box, e -> true)) {
+            ItemStack stackInFrame = frame.getItem();
             Item heldItem = stackInFrame.getItem();
-            String name = stackInFrame.getName().getString();
+            String name = stackInFrame.getHoverName().getString();
             
             if (heldItem == Items.AIR) continue;
 
             if (shouldHide(heldItem, name)) {
-                ItemStack stack = replacementItem.get().getDefaultStack().copy();
+                ItemStack stack = replacementItem.get().getDefaultInstance().copy();
                 
                 String processedName = customName.get()
                     .replace("%name%", name)
                     .replace("&", "§");
 
-                stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal(processedName));
+                stack.set(DataComponents.CUSTOM_NAME, Component.literal(processedName));
 
-                frame.setHeldItemStack(stack);
+                frame.setItem(stack);
             }
         }
     }

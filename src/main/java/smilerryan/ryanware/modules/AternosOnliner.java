@@ -67,8 +67,8 @@ public class AternosOnliner extends Module {
         ticks = 0;
         lastSuffix = null;
 
-        if (mc.getCurrentServerEntry() != null) {
-            String ip = mc.getCurrentServerEntry().address;
+        if (mc.getCurrentServer() != null) {
+            String ip = mc.getCurrentServer().ip;
 
             if (ip.contains(":")) ip = ip.split(":")[0];
 
@@ -97,7 +97,7 @@ public class AternosOnliner extends Module {
         ticks++;
 
         if (jumpInterval.get() > 0 && ticks % jumpInterval.get() == 0) {
-            mc.player.jump();
+            mc.player.jumpFromGround();
         }
 
         if (commandInterval.get() > 0 && ticks % commandInterval.get() == 0) {

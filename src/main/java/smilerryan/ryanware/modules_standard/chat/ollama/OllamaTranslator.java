@@ -7,7 +7,7 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 import smilerryan.ryanware.modules_standard.Settings;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 public class OllamaTranslator extends Module {
 
@@ -37,7 +37,7 @@ public class OllamaTranslator extends Module {
         .build()
     );
 
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
 
     public OllamaTranslator() {
         super(

@@ -4,11 +4,12 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
+import meteordevelopment.meteorclient.utils.player.InvUtils;
 import smilerryan.ryanware.RyanWare;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.client.player.LocalPlayer;
 
 public class LookDownDropper extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -73,7 +74,7 @@ public class LookDownDropper extends Module {
             toggle(); // disable immediately if no player
             return;
         }
-        initialPitch = mc.player.getPitch();
+        initialPitch = mc.player.getXRot();
         pitch = initialPitch;
         droppedItem = false;
         dingPlayedThisState = false;
@@ -98,7 +99,7 @@ public class LookDownDropper extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        ClientPlayerEntity player = mc.player;
+        LocalPlayer player = mc.player;
         if (player == null) {
             return;
         }
@@ -118,7 +119,7 @@ public class LookDownDropper extends Module {
             }
             case DROPPING -> {
                 if (!droppedItem && shouldDrop.get()) {
-                    player.dropSelectedItem(false);
+                    InvUtils.drop().slotHotbar(player.getInventory().getSelectedSlot());
                     droppedItem = true;
                     dingPlayedThisState = false;
                     playDingIfAllowed(1.0f);
@@ -160,26 +161,26 @@ public class LookDownDropper extends Module {
 
         if (dingMode.get() == DingMode.ONCE_PER_STATE) {
             if (!dingPlayedThisState) {
-                playDing(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), soundPitch);
+                playDing(SoundEvents.NOTE_BLOCK_PLING.value(), soundPitch);
                 dingPlayedThisState = true;
             }
         } else if (dingMode.get() == DingMode.REPEATING) {
-            playDing(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), soundPitch);
+            playDing(SoundEvents.NOTE_BLOCK_PLING.value(), soundPitch);
         }
     }
 
     private void setPlayerPitch(float pitchDegrees) {
         if (mc.player != null) {
-            mc.player.setPitch(pitchDegrees);
+            mc.player.setXRot(pitchDegrees);
         }
     }
 
     private void playDing(SoundEvent sound, float dingPitch) {
-        if (mc.player != null && mc.world != null) {
-            mc.world.playSound(
+        if (mc.player != null && mc.level != null) {
+            mc.level.playSound(
                 null,
                 mc.player.getX(), mc.player.getY(), mc.player.getZ(),
-                sound, SoundCategory.PLAYERS,
+                sound, SoundSource.PLAYERS,
                 0.5f, dingPitch);
         }
     }

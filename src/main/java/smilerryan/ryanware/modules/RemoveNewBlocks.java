@@ -4,9 +4,9 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.Hand;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 
 import smilerryan.ryanware.RyanWare;
 
@@ -47,17 +47,17 @@ public class RemoveNewBlocks extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null || mc.interactionManager == null) return;
+        if (mc.player == null || mc.level == null || mc.gameMode == null) return;
 
-        BlockPos center = mc.player.getBlockPos();
+        BlockPos center = mc.player.blockPosition();
 
         for (int x = -RADIUS; x <= RADIUS; x++) {
             for (int y = -RADIUS; y <= RADIUS; y++) {
                 for (int z = -RADIUS; z <= RADIUS; z++) {
 
-                    BlockPos pos = center.add(x, y, z);
+                    BlockPos pos = center.offset(x, y, z);
 
-                    boolean isAir = mc.world.isAir(pos);
+                    boolean isAir = mc.level.isEmptyBlock(pos);
                     Boolean wasAir = lastAirState.get(pos);
 
                     if (wasAir == null) {
@@ -83,20 +83,20 @@ public class RemoveNewBlocks extends Module {
 
         if (current == null) return;
 
-        if (mc.world.isAir(current)) {
+        if (mc.level.isEmptyBlock(current)) {
             current = null;
             return;
         }
 
-        if (mc.player.getBlockPos().getManhattanDistance(current) > RADIUS) {
+        if (mc.player.blockPosition().distManhattan(current) > RADIUS) {
             current = null;
             return;
         }
         
         // break the block
-        if (mc.interactionManager.isBreakingBlock()) {return;}
-        mc.interactionManager.attackBlock(current, Direction.UP);
-        mc.interactionManager.updateBlockBreakingProgress(current, Direction.UP);
+        if (mc.gameMode.isDestroying()) {return;}
+        mc.gameMode.startDestroyBlock(current, Direction.UP);
+        mc.gameMode.continueDestroyBlock(current, Direction.UP);
 
     }
 }

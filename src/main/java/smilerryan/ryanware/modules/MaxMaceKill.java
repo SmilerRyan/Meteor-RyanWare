@@ -5,9 +5,9 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.util.Hand;
+import net.minecraft.world.item.Items;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.world.InteractionHand;
 import smilerryan.ryanware.RyanWare;
 
 public class MaxMaceKill extends Module {
@@ -37,13 +37,13 @@ public class MaxMaceKill extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || mc.getNetworkHandler() == null) return;
+        if (mc.player == null || mc.getConnection() == null) return;
         if (launching) {
             if (launchTicks < MAX_LAUNCH_TICKS) {
-                mc.player.setVelocity(mc.player.getVelocity().x, 1.5, mc.player.getVelocity().z);
-                mc.player.velocityDirty = true;
+                mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, 1.5, mc.player.getDeltaMovement().z);
+                mc.player.needsSync = true;
                 launchTicks++;
-            } else if (mc.player.getVelocity().y < -0.3) {
+            } else if (mc.player.getDeltaMovement().y < -0.3) {
                 if (showReady.get()) info("Mace ready! Falling for max damage.");
                 launching = false;
                 launchTicks = 0;
@@ -56,16 +56,16 @@ public class MaxMaceKill extends Module {
         if (mc.player == null) return;
         if (requireMace.get() && !isHoldingMace()) return;
 
-        if (!launching && mc.player.isOnGround()) {
+        if (!launching && mc.player.onGround()) {
             launching = true;
             launchTicks = 0;
             event.cancel(); // Cancel original attack; we'll hit on descent
-        } else if (!mc.player.isOnGround() && mc.player.fallDistance >= 1.0f) {
+        } else if (!mc.player.onGround() && mc.player.fallDistance >= 1.0f) {
             info(String.format("Mace attack with %.1f blocks of momentum!", mc.player.fallDistance));
         }
     }
 
     private boolean isHoldingMace() {
-        return mc.player.getMainHandStack().getItem() == Items.MACE;
+        return mc.player.getMainHandItem().getItem() == Items.MACE;
     }
 }

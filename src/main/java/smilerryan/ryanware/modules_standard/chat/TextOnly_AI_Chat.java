@@ -7,7 +7,7 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 import smilerryan.ryanware.modules_standard.Settings;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -36,7 +36,7 @@ public class TextOnly_AI_Chat extends Module {
         .build()
     );
 
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public TextOnly_AI_Chat() {
@@ -64,7 +64,7 @@ public class TextOnly_AI_Chat extends Module {
                 String requestUrl = url.get() + java.net.URLEncoder.encode(msg, java.nio.charset.StandardCharsets.UTF_8);
                 String response = prefix.get() + new String(new java.net.URL(requestUrl).openStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim();
                 mc.execute(() -> {
-                    if (mc.getNetworkHandler() != null && !response.isEmpty()) {
+                    if (mc.getConnection() != null && !response.isEmpty()) {
                         smilerryan.ryanware.utils.SendChat.any(response);
                     }
                 });

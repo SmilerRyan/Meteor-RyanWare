@@ -1,11 +1,11 @@
 package smilerryan.ryanware.mixins;
 
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -20,26 +20,26 @@ import java.util.List;
 public abstract class ChatScreenMixin extends Screen {
 
     @Shadow
-    protected TextFieldWidget chatField;
+    protected EditBox input;
 
     @Unique
     private String ryanware$originalText;
 
-    protected ChatScreenMixin(Text title) {
+    protected ChatScreenMixin(Component title) {
         super(title);
     }
 
     // STAR REPLACE MODE ONLY
-    @Inject(method = "render", at = @At("HEAD"))
-    private void ryanware$maskHead(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        if (chatField == null) return;
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void ryanware$maskHead(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        if (input == null) return;
 
         Settings settings = Modules.get().get(Settings.class);
         if (settings == null || !settings.s_MaskChatEnabled.get()) return;
 
         if (settings.s_MaskChatMode.get() != Settings.ChatMaskMode.TEXT_REPLACEMENT) return;
 
-        String text = chatField.getText();
+        String text = input.getValue();
         List<String> prefixes = settings.s_MaskChatPrefixes.get();
         if (prefixes == null) return;
 
@@ -51,22 +51,22 @@ public abstract class ChatScreenMixin extends Screen {
 
         ryanware$originalText = text;
 
-        ((TextFieldWidgetAccessor) chatField).setRawText(masked);
+        ((TextFieldWidgetAccessor) input).setRawText(masked);
     }
 
     // RESTORE TEXT
-    @Inject(method = "render", at = @At("RETURN"))
-    private void ryanware$maskReturn(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        if (ryanware$originalText != null && chatField != null) {
-            ((TextFieldWidgetAccessor) chatField).setRawText(ryanware$originalText);
+    @Inject(method = "extractRenderState", at = @At("RETURN"))
+    private void ryanware$maskReturn(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        if (ryanware$originalText != null && input != null) {
+            ((TextFieldWidgetAccessor) input).setRawText(ryanware$originalText);
             ryanware$originalText = null;
         }
     }
 
     // BOX OVERLAY
-    @Inject(method = "render", at = @At("TAIL"))
-    private void ryanware$boxOverlay(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        if (chatField == null) return;
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void ryanware$boxOverlay(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        if (input == null) return;
 
         Settings settings = Modules.get().get(Settings.class);
         if (settings == null || !settings.s_MaskChatEnabled.get()) return;
@@ -74,7 +74,7 @@ public abstract class ChatScreenMixin extends Screen {
         Settings.ChatMaskMode mode = settings.s_MaskChatMode.get();
         if (mode == Settings.ChatMaskMode.TEXT_REPLACEMENT) return;
 
-        String text = chatField.getText();
+        String text = input.getValue();
 
         List<String> prefixes = settings.s_MaskChatPrefixes.get();
         if (prefixes == null) return;
@@ -85,20 +85,20 @@ public abstract class ChatScreenMixin extends Screen {
         for (String prefix : prefixes) {
             if (prefix != null && text.startsWith(prefix)) {
                 matchedPrefix = prefix;
-                prefixWidth = client.textRenderer.getWidth(prefix);
+                prefixWidth = font.width(prefix);
                 break;
             }
         }
 
         if (matchedPrefix == null) return;
 
-        int x = chatField.getX();
-        int y = chatField.getY();
+        int x = input.getX();
+        int y = input.getY();
 
-        int textWidth = client.textRenderer.getWidth(text);
-        int fontHeight = client.textRenderer.fontHeight;
+        int textWidth = font.width(text);
+        int fontHeight = font.lineHeight;
 
-        int textY = y + (chatField.getHeight() - fontHeight) / 2;
+        int textY = y + (input.getHeight() - fontHeight) / 2;
         int startX = x + prefixWidth;
 
         int color = settings.s_BoxOverlayColor.get().getPacked();

@@ -8,10 +8,10 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.DeathScreen;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 import java.net.URI;
 import java.net.http.*;
@@ -108,7 +108,7 @@ public class AutoOBSReplays extends Module {
     @EventHandler
     private void onAttack(AttackEntityEvent e) {
         if (e.entity != null) {
-            if (saveKillsPlayersOnly.get() && !(e.entity instanceof PlayerEntity)) return;
+            if (saveKillsPlayersOnly.get() && !(e.entity instanceof Player)) return;
             lastHitTick.put(e.entity.getId(), tickCounter);
         }
     }
@@ -127,25 +127,25 @@ public class AutoOBSReplays extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post e) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.world == null || mc.player == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
 
         tickCounter++;
 
         // Death - GUI detection
-        if (saveDeaths.get() && mc.currentScreen instanceof DeathScreen) {
+        if (saveDeaths.get() && mc.gui.screen() instanceof DeathScreen) {
             schedule(deathDelay.get());
         }
 
         // Death - health detection
-        boolean alive = mc.player.getHealth() > 0 && !mc.player.isDead();
+        boolean alive = mc.player.getHealth() > 0 && !mc.player.isDeadOrDying();
         if (wasAlive && !alive && saveDeaths.get()) {
             schedule(deathDelay.get());
         }
         wasAlive = alive;
 
         // kill detection - existence after hit
-        for (Entity entity : mc.world.getEntities()) {
+        for (Entity entity : mc.level.entitiesForRendering()) {
             entityLastSeenTick.put(entity.getId(), tickCounter);
         }
         Iterator<Map.Entry<Integer, Integer>> it = lastHitTick.entrySet().iterator();
@@ -153,7 +153,7 @@ public class AutoOBSReplays extends Module {
             Map.Entry<Integer, Integer> entry = it.next();
             int entityId = entry.getKey();
             int hitTick = entry.getValue();
-            Entity entity = mc.world.getEntityById(entityId);
+            Entity entity = mc.level.getEntity(entityId);
             if (entity == null) {
                 int lastSeen = entityLastSeenTick.getOrDefault(entityId, hitTick);
                 if (tickCounter - hitTick < killsAssumeDeadDelay.get() && saveKills.get()) {
@@ -163,8 +163,8 @@ public class AutoOBSReplays extends Module {
                 entityLastSeenTick.remove(entityId);
                 continue;
             }
-            if (entity instanceof PlayerEntity player) {
-                if (player.getHealth() <= 0 || player.isDead()) {
+            if (entity instanceof Player player) {
+                if (player.getHealth() <= 0 || player.isDeadOrDying()) {
                     if (saveKills.get() && tickCounter - hitTick < killsAssumeDeadDelay.get()) {
                         schedule(killDelay.get());
                     }

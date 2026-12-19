@@ -5,14 +5,18 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.*;
-import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Vec3i;
+import net.minecraft.world.phys.BlockHitResult;
 
 import smilerryan.ryanware.RyanWare;
 
@@ -64,7 +68,7 @@ public class AutoHighwayBuilder extends Module {
 
     private boolean actionLock = false;
 
-    private Vec3d lastGoodPos = null;
+    private Vec3 lastGoodPos = null;
     private int stuckTicks = 0;
     private boolean disabledByStuck = false;
 
@@ -77,17 +81,17 @@ public class AutoHighwayBuilder extends Module {
     public void onActivate() {
         if (mc.player == null) return;
 
-        lockedYaw = getClosestCardinalYaw(mc.player.getYaw());
-        lastGoodPos = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        lockedYaw = getClosestCardinalYaw(mc.player.getYRot());
+        lastGoodPos = new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ());
         stuckTicks = 0;
         disabledByStuck = false;
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
-        Vec3d current = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        Vec3 current = new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ());
         double moved = lastGoodPos == null ? 0 : current.distanceTo(lastGoodPos);
 
         if (moved < 0.02) stuckTicks++;
@@ -99,12 +103,12 @@ public class AutoHighwayBuilder extends Module {
         if (stuckTicks > 10) {
             disabledByStuck = true;
 
-            mc.options.forwardKey.setPressed(false);
-            mc.options.leftKey.setPressed(false);
-            mc.options.rightKey.setPressed(false);
-            mc.options.backKey.setPressed(false);
+            mc.options.keyUp.setDown(false);
+            mc.options.keyLeft.setDown(false);
+            mc.options.keyRight.setDown(false);
+            mc.options.keyDown.setDown(false);
 
-            mc.player.setVelocity(0, mc.player.getVelocity().y, 0);
+            mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0);
             return;
         }
 
@@ -115,8 +119,8 @@ public class AutoHighwayBuilder extends Module {
 
         if (disabledByStuck) return;
 
-        mc.player.setYaw(lockedYaw);
-        mc.player.setPitch(0);
+        mc.player.setYRot(lockedYaw);
+        mc.player.setXRot(0);
 
         actionLock = false;
 
@@ -132,16 +136,16 @@ public class AutoHighwayBuilder extends Module {
         double vx = -Math.sin(rad) * speed.get();
         double vz = Math.cos(rad) * speed.get();
 
-        mc.player.setVelocity(vx, mc.player.getVelocity().y, vz);
+        mc.player.setDeltaMovement(vx, mc.player.getDeltaMovement().y, vz);
 
-        mc.options.forwardKey.setPressed(true);
-        mc.options.leftKey.setPressed(false);
-        mc.options.rightKey.setPressed(false);
-        mc.options.backKey.setPressed(false);
+        mc.options.keyUp.setDown(true);
+        mc.options.keyLeft.setDown(false);
+        mc.options.keyRight.setDown(false);
+        mc.options.keyDown.setDown(false);
     }
 
     private void clearFront() {
-        BlockPos playerPos = mc.player.getBlockPos();
+        BlockPos playerPos = mc.player.blockPosition();
 
         Vec3i forward = getCardinalDirection(lockedYaw);
         Vec3i side = getSideDirection();
@@ -150,7 +154,7 @@ public class AutoHighwayBuilder extends Module {
 
         for (int f = 1; f <= 4; f++) {
             for (int h = 0; h <= 2; h++) {
-                BlockPos pos = playerPos.add(forward.getX() * f, h, forward.getZ() * f);
+                BlockPos pos = playerPos.offset(forward.getX() * f, h, forward.getZ() * f);
 
                 if (shouldMineBlock(pos)) {
                     mineBlock(pos);
@@ -164,10 +168,10 @@ public class AutoHighwayBuilder extends Module {
             for (int w = -halfWidth; w <= halfWidth; w++) {
 
                 BlockPos base = playerPos
-                    .add(forward.getX() * f, 0, forward.getZ() * f)
-                    .add(side.getX() * w, 0, side.getZ() * w);
+                    .offset(forward.getX() * f, 0, forward.getZ() * f)
+                    .offset(side.getX() * w, 0, side.getZ() * w);
 
-                BlockPos floor = base.down();
+                BlockPos floor = base.below();
 
                 if (shouldMineBlock(floor)) {
                     mineBlock(floor);
@@ -181,8 +185,8 @@ public class AutoHighwayBuilder extends Module {
                     return;
                 }
 
-                if (shouldMineBlock(base.up())) {
-                    mineBlock(base.up());
+                if (shouldMineBlock(base.above())) {
+                    mineBlock(base.above());
                     actionLock = true;
                     return;
                 }
@@ -196,11 +200,11 @@ public class AutoHighwayBuilder extends Module {
                     if (w != -halfWidth && w != halfWidth) continue;
 
                     BlockPos base = playerPos
-                        .add(forward.getX() * f, 0, forward.getZ() * f)
-                        .add(side.getX() * w, 0, side.getZ() * w);
+                        .offset(forward.getX() * f, 0, forward.getZ() * f)
+                        .offset(side.getX() * w, 0, side.getZ() * w);
 
                     for (int h = 0; h <= 2; h++) {
-                        BlockPos wall = base.add(0, h, 0);
+                        BlockPos wall = base.offset(0, h, 0);
 
                         if (shouldMineBlock(wall)) {
                             mineBlock(wall);
@@ -214,16 +218,16 @@ public class AutoHighwayBuilder extends Module {
     }
 
     private void scaffoldHighway() {
-        BlockPos playerPos = mc.player.getBlockPos();
+        BlockPos playerPos = mc.player.blockPosition();
         Vec3i side = getSideDirection();
 
         int halfWidth = width.get() / 2;
 
         for (int w = -halfWidth; w <= halfWidth; w++) {
 
-            BlockPos base = playerPos.add(side.getX() * w, 0, side.getZ() * w);
+            BlockPos base = playerPos.offset(side.getX() * w, 0, side.getZ() * w);
 
-            BlockPos floor = base.down();
+            BlockPos floor = base.below();
 
             if (shouldPlaceBlock(floor)) {
                 placeBlock(floor);
@@ -239,8 +243,8 @@ public class AutoHighwayBuilder extends Module {
                 return;
             }
 
-            if (shouldMineBlock(base.up())) {
-                mineBlock(base.up());
+            if (shouldMineBlock(base.above())) {
+                mineBlock(base.above());
                 actionLock = true;
                 return;
             }
@@ -261,14 +265,14 @@ public class AutoHighwayBuilder extends Module {
 
     // FIXED: no longer ignores same-block obstruction incorrectly
     private boolean shouldMineBlock(BlockPos pos) {
-        if (mc.world.isAir(pos)) return false;
+        if (mc.level.isEmptyBlock(pos)) return false;
 
-        BlockState state = mc.world.getBlockState(pos);
+        BlockState state = mc.level.getBlockState(pos);
         Block block = state.getBlock();
 
-        if (state.getHardness(mc.world, pos) < 0) return false;
+        if (state.getDestroySpeed(mc.level, pos) < 0) return false;
 
-        BlockPos playerPos = mc.player.getBlockPos();
+        BlockPos playerPos = mc.player.blockPosition();
         Vec3i forward = getCardinalDirection(lockedYaw);
         Vec3i side = getSideDirection();
 
@@ -279,15 +283,15 @@ public class AutoHighwayBuilder extends Module {
         for (int w = -halfWidth; w <= halfWidth; w++) {
 
             BlockPos base = playerPos
-                .add(side.getX() * w, 0, side.getZ() * w);
+                .offset(side.getX() * w, 0, side.getZ() * w);
 
-            BlockPos floor = base.down();
+            BlockPos floor = base.below();
 
             if (pos.equals(floor)) isFloorOrWall = true;
 
             if (buildWalls.get()) {
                 if (w == -halfWidth || w == halfWidth) {
-                    if (pos.equals(base) || pos.equals(base.up())) {
+                    if (pos.equals(base) || pos.equals(base.above())) {
                         isFloorOrWall = true;
                     }
                 }
@@ -309,18 +313,18 @@ public class AutoHighwayBuilder extends Module {
         boolean placed = false;
 
         for (Direction dir : Direction.values()) {
-            BlockPos adj = pos.offset(dir);
+            BlockPos adj = pos.relative(dir);
 
-            if (!mc.world.isAir(adj)) {
+            if (!mc.level.isEmptyBlock(adj)) {
                 BlockHitResult hit = new BlockHitResult(
-                    Vec3d.ofCenter(pos),
+                    Vec3.atCenterOf(pos),
                     dir.getOpposite(),
                     adj,
                     false
                 );
 
-                mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hit);
-                mc.player.swingHand(Hand.MAIN_HAND);
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+                mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getItemInHand(InteractionHand.MAIN_HAND).getInteractAnimation(), false);
 
                 placed = true;
                 break;
@@ -332,13 +336,13 @@ public class AutoHighwayBuilder extends Module {
     }
 
     private void mineBlock(BlockPos pos) {
-        mc.interactionManager.updateBlockBreakingProgress(pos, Direction.UP);
-        mc.player.swingHand(Hand.MAIN_HAND);
+        mc.gameMode.continueDestroyBlock(pos, Direction.UP);
+        mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getItemInHand(InteractionHand.MAIN_HAND).getInteractAnimation(), false);
     }
 
     private int findBuildBlockSlot() {
         for (int i = 0; i < 9; i++) {
-            ItemStack s = mc.player.getInventory().getStack(i);
+            ItemStack s = mc.player.getInventory().getItem(i);
             if (s.getItem() instanceof BlockItem bi && bi.getBlock() == buildBlock.get()) {
                 return i;
             }
@@ -353,7 +357,7 @@ public class AutoHighwayBuilder extends Module {
     }
 
     private Vec3i getCardinalDirection(float yaw) {
-        yaw = MathHelper.wrapDegrees(yaw);
+        yaw = Mth.wrapDegrees(yaw);
         if (yaw >= -45 && yaw < 45) return new Vec3i(0, 0, 1);
         if (yaw >= 45 && yaw < 135) return new Vec3i(-1, 0, 0);
         if (yaw >= 135 || yaw < -135) return new Vec3i(0, 0, -1);
@@ -361,7 +365,7 @@ public class AutoHighwayBuilder extends Module {
     }
 
     private float getClosestCardinalYaw(float yaw) {
-        yaw = MathHelper.wrapDegrees(yaw);
+        yaw = Mth.wrapDegrees(yaw);
         if (yaw >= -45 && yaw < 45) return 0;
         if (yaw >= 45 && yaw < 135) return 90;
         if (yaw >= 135 || yaw < -135) return 180;
@@ -371,18 +375,18 @@ public class AutoHighwayBuilder extends Module {
     @Override
     public void onDeactivate() {
         if (mc.player != null) {
-            mc.player.setVelocity(0, mc.player.getVelocity().y, 0);
-            mc.options.forwardKey.setPressed(false);
-            mc.options.leftKey.setPressed(false);
-            mc.options.rightKey.setPressed(false);
-            mc.options.backKey.setPressed(false);
+            mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0);
+            mc.options.keyUp.setDown(false);
+            mc.options.keyLeft.setDown(false);
+            mc.options.keyRight.setDown(false);
+            mc.options.keyDown.setDown(false);
         }
     }
 
     private boolean shouldPlaceBlock(BlockPos pos) {
-    if (mc.world.isAir(pos)) return true;
+    if (mc.level.isEmptyBlock(pos)) return true;
 
-    BlockState state = mc.world.getBlockState(pos);
+    BlockState state = mc.level.getBlockState(pos);
     Block block = state.getBlock();
 
     // Only replace non-build blocks

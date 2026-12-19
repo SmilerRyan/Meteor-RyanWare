@@ -5,9 +5,9 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.GameMenuScreen;
-import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.Screenshot;
 
 import smilerryan.ryanware.RyanWare;
 
@@ -74,13 +74,13 @@ public class AutoChatScreenshotter extends Module {
 
     @EventHandler
     private void onReceiveMessage(ReceiveMessageEvent e) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         String message = e.getMessage().getString();
 
         if (!matchesTrigger(message)) return;
 
-        boolean wasChatOpen = mc.currentScreen instanceof ChatScreen;
+        boolean wasChatOpen = mc.gui.screen() instanceof ChatScreen;
 
         new Thread(() -> {
 
@@ -101,9 +101,9 @@ public class AutoChatScreenshotter extends Module {
 
             mc.execute(() -> {
                 try {
-                    ScreenshotRecorder.saveScreenshot(
-                        mc.runDirectory,
-                        mc.getFramebuffer(),
+                    Screenshot.grab(
+                        new java.io.File(new java.io.File(mc.gameDirectory, "screenshots"), "auto_" + System.currentTimeMillis() + ".png"),
+                        mc.gameRenderer.mainRenderTarget(),
                         text -> {}
                     );
                 } catch (Exception ex) {
@@ -127,19 +127,19 @@ public class AutoChatScreenshotter extends Module {
     }
 
     private void ensureUnpaused() {
-        if (mc.currentScreen instanceof GameMenuScreen) {
-            mc.setScreen(null);
+        if (mc.gui.screen() instanceof PauseScreen) {
+            mc.gui.setScreen(null);
         }
     }
 
     private void openChatKey() {
-        mc.options.chatKey.setPressed(true);
-        mc.options.chatKey.setPressed(false);
+        mc.options.keyChat.setDown(true);
+        mc.options.keyChat.setDown(false);
     }
 
     private void closeChatKey() {
-        mc.options.chatKey.setPressed(true);
-        mc.options.chatKey.setPressed(false);
+        mc.options.keyChat.setDown(true);
+        mc.options.keyChat.setDown(false);
     }
 
     private int parseDelay(String input) {

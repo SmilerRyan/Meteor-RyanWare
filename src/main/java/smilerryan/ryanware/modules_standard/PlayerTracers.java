@@ -5,10 +5,10 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Box;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
 import smilerryan.ryanware.RyanWare;
 
 public class PlayerTracers extends Module {
@@ -95,29 +95,29 @@ public class PlayerTracers extends Module {
 
     @EventHandler
     private void onRender3D(Render3DEvent event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         float t = event.tickDelta;
 
         // Interpolated eye position
-        double px = lerp(mc.player.lastX, mc.player.getX(), t);
-        double py = lerp(mc.player.lastY, mc.player.getY(), t)
+        double px = lerp(mc.player.xo, mc.player.getX(), t);
+        double py = lerp(mc.player.yo, mc.player.getY(), t)
                 + mc.player.getEyeHeight(mc.player.getPose());
-        double pz = lerp(mc.player.lastZ, mc.player.getZ(), t);
+        double pz = lerp(mc.player.zo, mc.player.getZ(), t);
 
         // Small forward offset keeps start point inside frustum
-        Vec3d forward = mc.player.getRotationVec(t).multiply(0.25);
+        Vec3 forward = mc.player.getViewVector(t).scale(0.25);
         double sx = px + forward.x;
         double sy = py + forward.y;
         double sz = pz + forward.z;
 
-        for (PlayerEntity player : mc.world.getPlayers()) {
+        for (Player player : mc.level.players()) {
 
             if (player == mc.player)
                 continue;
 
-            PlayerListEntry entry = mc.getNetworkHandler()
-                .getPlayerListEntry(player.getUuid());
+            PlayerInfo entry = mc.getConnection()
+                .getPlayerInfo(player.getUUID());
 
             if (ignoreNoTabEntry.get() && entry == null)
                 continue;
@@ -131,7 +131,7 @@ public class PlayerTracers extends Module {
             if (ignoreSpectators.get() && player.isSpectator())
                 continue;
 
-            if (ignoreBadUUID.get() && player.getUuid().version() != 4)
+            if (ignoreBadUUID.get() && player.getUUID().version() != 4)
                 continue;
 
 
@@ -159,34 +159,34 @@ public class PlayerTracers extends Module {
             if (ignoreOutOfSight.get() && !isPlayerVisible(player))
                 continue;
 
-            double tx = lerp(player.lastX, player.getX(), t);
-            double ty = lerp(player.lastY, player.getY(), t)
+            double tx = lerp(player.xo, player.getX(), t);
+            double ty = lerp(player.yo, player.getY(), t)
                     + player.getEyeHeight(player.getPose());
-            double tz = lerp(player.lastZ, player.getZ(), t);
+            double tz = lerp(player.zo, player.getZ(), t);
 
             event.renderer.line(sx, sy, sz, tx, ty, tz, tracerColor.get());
         }
     }
 
-    private boolean isPlayerVisible(PlayerEntity target) {
-        Box box = target.getBoundingBox();
-        Vec3d start = mc.player.getEyePos();
+    private boolean isPlayerVisible(Player target) {
+        AABB box = target.getBoundingBox();
+        Vec3 start = mc.player.getEyePosition();
 
         for (int x = 0; x <= 2; x++) {
             for (int y = 0; y <= 3; y++) {
                 for (int z = 0; z <= 2; z++) {
-                    Vec3d end = new Vec3d(
-                        box.minX + box.getLengthX() * x / 2.0,
-                        box.minY + box.getLengthY() * y / 3.0,
-                        box.minZ + box.getLengthZ() * z / 2.0
+                    Vec3 end = new Vec3(
+                        box.minX + box.getXsize() * x / 2.0,
+                        box.minY + box.getYsize() * y / 3.0,
+                        box.minZ + box.getZsize() * z / 2.0
                     );
 
-                    if (mc.world.raycast(new net.minecraft.world.RaycastContext(
+                    if (mc.level.clip(new net.minecraft.world.level.ClipContext(
                         start, end,
-                        net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
-                        net.minecraft.world.RaycastContext.FluidHandling.NONE,
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE,
                         mc.player
-                    )).getType() == net.minecraft.util.hit.HitResult.Type.MISS)
+                    )).getType() == net.minecraft.world.phys.HitResult.Type.MISS)
                         return true;
                 }
             }

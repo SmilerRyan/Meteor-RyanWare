@@ -4,8 +4,8 @@ import meteordevelopment.meteorclient.events.game.ReceiveMessageEvent;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
-import net.minecraft.text.Text;
-import net.minecraft.text.MutableText;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -104,18 +104,18 @@ public class AntiFancyChat extends Module {
 
     @EventHandler
     private void onReceiveMessage(ReceiveMessageEvent e) {
-        Text original = e.getMessage();
-        Text normalized = normalizeFancyText(original);
+        Component original = e.getMessage();
+        Component normalized = normalizeFancyText(original);
         if (!normalized.getString().equals(original.getString())) {
             e.setMessage(normalized);
         }
     }
 
-    private Text normalizeFancyText(Text text) {
-        MutableText result = Text.empty().setStyle(text.getStyle());
+    private Component normalizeFancyText(Component text) {
+        MutableComponent result = Component.empty().setStyle(text.getStyle());
 
         text.visit((style, string) -> {
-            result.append(Text.literal(normalizeFancy(string)).setStyle(style));
+            result.append(Component.literal(normalizeFancy(string)).setStyle(style));
             return java.util.Optional.empty();
         }, text.getStyle());
 

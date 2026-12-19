@@ -1,11 +1,12 @@
 package smilerryan.ryanware.commands.chat;
 
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.Minecraft;
 
 import static com.mojang.brigadier.Command.SINGLE_SUCCESS;
 
@@ -16,11 +17,11 @@ public class Command_addText extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder
             .then(argument("text", StringArgumentType.greedyString())
                 .executes(context -> {
-                    MinecraftClient.getInstance().player.sendMessage(Text.of(StringArgumentType.getString(context, "text").replace('&', '§')), false);
+                    Minecraft.getInstance().player.sendSystemMessage(Component.literal(StringArgumentType.getString(context, "text").replace('&', '§')));
                     return SINGLE_SUCCESS;
                 })
             );

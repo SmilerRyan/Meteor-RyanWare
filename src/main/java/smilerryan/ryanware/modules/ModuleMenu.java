@@ -7,8 +7,7 @@ import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
-import net.minecraft.client.MinecraftClient;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,9 +29,9 @@ public class ModuleMenu extends Module {
 
     @EventHandler
     private void onRender(Render2DEvent event) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        int screenWidth = mc.getWindow().getScaledWidth();
-        int screenHeight = mc.getWindow().getScaledHeight();
+        Minecraft mc = Minecraft.getInstance();
+        int screenWidth = mc.getWindow().getGuiScaledWidth();
+        int screenHeight = mc.getWindow().getGuiScaledHeight();
 
         List<Module> modules = new ArrayList<>(Modules.get().getAll());
         modules.sort(Comparator.comparing(m -> m.name.toLowerCase()));
@@ -40,7 +39,7 @@ public class ModuleMenu extends Module {
         int rows = (int) Math.ceil(modules.size() / (double) columns);
 
         TextRenderer renderer = TextRenderer.get();
-        renderer.begin(textSize, false, true);
+        renderer.begin(event.graphics, textSize, false, true);
 
         // Calculate column widths
         float[] colWidths = new float[columns];
@@ -55,9 +54,9 @@ public class ModuleMenu extends Module {
         for (float w : colWidths) totalWidth += w;
 
         // Mouse position
-        double mx = mc.mouse.getX() * screenWidth / mc.getWindow().getWidth();
-        double my = screenHeight - mc.mouse.getY() * screenHeight / mc.getWindow().getHeight();
-        boolean leftMouseDown = GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        double mx = mc.mouseHandler.xpos() * screenWidth / mc.getWindow().getWidth();
+        double my = screenHeight - mc.mouseHandler.ypos() * screenHeight / mc.getWindow().getHeight();
+        boolean leftMouseDown = mc.mouseHandler.isLeftPressed();
 
         for (int i = 0; i < modules.size(); i++) {
             Module m = modules.get(i);

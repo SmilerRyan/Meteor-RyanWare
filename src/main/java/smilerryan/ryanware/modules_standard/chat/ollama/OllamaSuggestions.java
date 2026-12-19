@@ -8,9 +8,9 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.components.EditBox;
 
 import smilerryan.ryanware.RyanWare;
 import smilerryan.ryanware.modules_standard.Settings;
@@ -68,7 +68,7 @@ public class OllamaSuggestions extends Module {
         .build()
     );
 
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
 
     private volatile String sentPrompt = "";
     private volatile String response = "";
@@ -201,7 +201,7 @@ public class OllamaSuggestions extends Module {
             return;
         }
 
-        if (!(mc.currentScreen instanceof ChatScreen chatScreen)) {
+        if (!(mc.gui.screen() instanceof ChatScreen chatScreen)) {
             // Chat closed - cancel any pending instant answer request.
             if (instantDebounceUntil > 0 || activeRequest != null) {
                 cancelCurrentRequest();
@@ -240,13 +240,13 @@ public class OllamaSuggestions extends Module {
             }
         }
 
-        TextFieldWidget field = getChatField(chatScreen);
+        EditBox field = getChatField(chatScreen);
 
         if (field == null) {
             return;
         }
 
-        String input = field.getText();
+        String input = field.getValue();
 
         /*
          * Input changed - always trigger standard flow regardless
@@ -503,7 +503,7 @@ public class OllamaSuggestions extends Module {
             return;
         }
 
-        if (!(mc.currentScreen instanceof ChatScreen)) {
+        if (!(mc.gui.screen() instanceof ChatScreen)) {
             return;
         }
 
@@ -515,15 +515,15 @@ public class OllamaSuggestions extends Module {
          */
         if (instantAnswers.get() && !instantAnswerTriggered) {
 
-            event.drawContext.drawTextWithShadow(
-                mc.textRenderer,
+            event.graphics.text(
+                mc.font,
                 "Instant: Waiting...",
                 x,
                 y,
                 0xFFFF5555
             );
 
-            y += mc.textRenderer.fontHeight + 4;
+            y += mc.font.lineHeight + 4;
         }
 
         /*
@@ -531,15 +531,15 @@ public class OllamaSuggestions extends Module {
          */
         if (!sentPrompt.isEmpty()) {
 
-            event.drawContext.drawTextWithShadow(
-                mc.textRenderer,
+            event.graphics.text(
+                mc.font,
                 "Sent:",
                 x,
                 y,
                 0xFFFFFF55
             );
 
-            y += mc.textRenderer.fontHeight + 2;
+            y += mc.font.lineHeight + 2;
 
             for (
                 String line :
@@ -548,15 +548,15 @@ public class OllamaSuggestions extends Module {
                     .split("\n")
             ) {
 
-                event.drawContext.drawTextWithShadow(
-                    mc.textRenderer,
+                event.graphics.text(
+                    mc.font,
                     line,
                     x,
                     y,
                     0xFFFFFFFF
                 );
 
-                y += mc.textRenderer.fontHeight + 2;
+                y += mc.font.lineHeight + 2;
             }
 
             y += 5;
@@ -567,15 +567,15 @@ public class OllamaSuggestions extends Module {
          */
         if (!response.isEmpty()) {
 
-            event.drawContext.drawTextWithShadow(
-                mc.textRenderer,
+            event.graphics.text(
+                mc.font,
                 "Response:",
                 x,
                 y,
                 0xFF55FFFF
             );
 
-            y += mc.textRenderer.fontHeight + 2;
+            y += mc.font.lineHeight + 2;
 
             for (
                 String line :
@@ -584,22 +584,22 @@ public class OllamaSuggestions extends Module {
                     .split("\n")
             ) {
 
-                event.drawContext.drawTextWithShadow(
-                    mc.textRenderer,
+                event.graphics.text(
+                    mc.font,
                     line,
                     x,
                     y,
                     0xFFFFFFFF
                 );
 
-                y += mc.textRenderer.fontHeight + 2;
+                y += mc.font.lineHeight + 2;
             }
         }
     }
 
-    private TextFieldWidget getChatField(ChatScreen chatScreen) {
-        return (TextFieldWidget) chatScreen.children().stream()
-            .filter(child -> child instanceof TextFieldWidget)
+    private EditBox getChatField(ChatScreen chatScreen) {
+        return (EditBox) chatScreen.children().stream()
+            .filter(child -> child instanceof EditBox)
             .findFirst()
             .orElse(null);
     }

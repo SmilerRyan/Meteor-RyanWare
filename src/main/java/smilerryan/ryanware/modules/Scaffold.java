@@ -7,10 +7,10 @@ import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.BlockPos;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.List;
@@ -72,12 +72,12 @@ public class Scaffold extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         FindItemResult item;
 
         if (mode.get() == Mode.Hand) {
-            ItemStack stack = mc.player.getMainHandStack();
+            ItemStack stack = mc.player.getMainHandItem();
             if (!(stack.getItem() instanceof BlockItem)) return;
 
             item = InvUtils.findInHotbar(stack.getItem());
@@ -102,16 +102,16 @@ public class Scaffold extends Module {
 
         int placed = 0;
 
-        BlockPos feet = mc.player.getBlockPos();
+        BlockPos feet = mc.player.blockPosition();
 
         if (placeBelow.get()) {
-            BlockPos base = feet.down(placeOffset.get());
+            BlockPos base = feet.below(placeOffset.get());
 
             for (int x = -radius.get(); x <= radius.get(); x++) {
                 for (int z = -radius.get(); z <= radius.get(); z++) {
                     if (placed >= blocksPerTick.get()) break;
 
-                    if (place(base.add(x, 0, z), item)) {
+                    if (place(base.offset(x, 0, z), item)) {
                         placed++;
                     }
                 }
@@ -121,13 +121,13 @@ public class Scaffold extends Module {
         }
 
         if (placeAbove.get() && placed < blocksPerTick.get()) {
-            BlockPos base = feet.up(placeOffset.get());
+            BlockPos base = feet.above(placeOffset.get());
 
             for (int x = -radius.get(); x <= radius.get(); x++) {
                 for (int z = -radius.get(); z <= radius.get(); z++) {
                     if (placed >= blocksPerTick.get()) break;
 
-                    if (place(base.add(x, 0, z), item)) {
+                    if (place(base.offset(x, 0, z), item)) {
                         placed++;
                     }
                 }
@@ -138,11 +138,11 @@ public class Scaffold extends Module {
     }
 
     private boolean place(BlockPos pos, FindItemResult item) {
-        if (!mc.world.getBlockState(pos).isReplaceable()) return false;
+        if (!mc.level.getBlockState(pos).canBeReplaced()) return false;
 
-        BlockPos neighbour = pos.down();
+        BlockPos neighbour = pos.below();
 
-        if (mc.world.getBlockState(neighbour).isAir()) return false;
+        if (mc.level.getBlockState(neighbour).isAir()) return false;
 
         BlockUtils.place(pos, item, true, 50, true, true, false);
 

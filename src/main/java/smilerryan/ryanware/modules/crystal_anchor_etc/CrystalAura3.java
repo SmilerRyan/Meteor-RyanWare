@@ -10,12 +10,12 @@ import meteordevelopment.meteorclient.utils.entity.TargetUtils;
 import meteordevelopment.meteorclient.utils.entity.SortPriority;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.meteorclient.utils.player.FindItemResult;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.block.Blocks;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
 
 public class CrystalAura3 extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -58,33 +58,33 @@ public class CrystalAura3 extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
         if (++tickCounter < delay.get()) return;
         tickCounter = 0;
 
         if (breakCrystals.get()) {
-            for (Entity entity : mc.world.getEntities()) {
-                if (entity instanceof EndCrystalEntity && mc.player.squaredDistanceTo(entity) <= range.get() * range.get()) {
-                    mc.interactionManager.attackEntity(mc.player, entity);
-                    mc.player.swingHand(mc.player.getActiveHand());
+            for (Entity entity : mc.level.entitiesForRendering()) {
+                if (entity instanceof EndCrystal && mc.player.distanceToSqr(entity) <= range.get() * range.get()) {
+                    mc.gameMode.attack(mc.player, entity);
+                    mc.player.swing(mc.player.getUsedItemHand(), mc.player.getItemInHand(mc.player.getUsedItemHand()).getInteractAnimation(), false);
                     return;
                 }
             }
         }
 
         if (placeCrystals.get()) {
-            PlayerEntity target = TargetUtils.getPlayerTarget(range.get(), SortPriority.LowestDistance);
+            Player target = TargetUtils.getPlayerTarget(range.get(), SortPriority.LowestDistance);
             if (target == null) return;
 
-            BlockPos targetPos = target.getBlockPos().down();
+            BlockPos targetPos = target.blockPosition().below();
             BlockPos[] offsets = {
                 targetPos.north(), targetPos.east(), targetPos.south(), targetPos.west(), targetPos
             };
 
             for (BlockPos pos : offsets) {
-                BlockPos crystalPos = pos.up();
-                if ((mc.world.getBlockState(pos).getBlock() == Blocks.OBSIDIAN || mc.world.getBlockState(pos).getBlock() == Blocks.BEDROCK)
-                    && mc.world.isAir(crystalPos) && mc.world.isAir(crystalPos.up())) {
+                BlockPos crystalPos = pos.above();
+                if ((mc.level.getBlockState(pos).getBlock() == Blocks.OBSIDIAN || mc.level.getBlockState(pos).getBlock() == Blocks.BEDROCK)
+                    && mc.level.isEmptyBlock(crystalPos) && mc.level.isEmptyBlock(crystalPos.above())) {
 
                     FindItemResult crystal = InvUtils.findInHotbar(Items.END_CRYSTAL);
                     if (!crystal.found()) return;

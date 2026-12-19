@@ -17,19 +17,19 @@ public class AntiClimb extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
-        var box = mc.player.getBoundingBox().expand(0.67, 0.0, 0.67);
+        var box = mc.player.getBoundingBox().inflate(0.67, 0.0, 0.67);
 
-        boolean nearWall = mc.world.getBlockCollisions(mc.player, box).iterator().hasNext();
+        boolean nearWall = mc.level.getBlockCollisions(mc.player, box).iterator().hasNext();
 
         if (!nearWall) return;
 
-        if (mc.player.getVelocity().y > 0) {
-            mc.player.setVelocity(
-                mc.player.getVelocity().x,
+        if (mc.player.getDeltaMovement().y > 0) {
+            mc.player.setDeltaMovement(
+                mc.player.getDeltaMovement().x,
                 -999,
-                mc.player.getVelocity().z
+                mc.player.getDeltaMovement().z
             );
         }
     }

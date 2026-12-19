@@ -31,10 +31,10 @@
     "ryanware:icon-standard": "KNOWLEDGE_BOOK"
   },
   "depends": {
-    "java": ">=17",
-    "minecraft": "1.21.11"
+    "java": ">=25",
+    "minecraft": "~26.3"
   },
   "jars": [
-    {"file": "meteor-client-1.21.11-82.jar"}
+    {"file": "meteor-client-26.3-60.jar"}
   ]
 }

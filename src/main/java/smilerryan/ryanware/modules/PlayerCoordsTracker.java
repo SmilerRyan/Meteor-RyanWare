@@ -4,8 +4,8 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import smilerryan.ryanware.RyanWare;
 import smilerryan.ryanware.utils.SendChat;
 
@@ -57,7 +57,7 @@ public class PlayerCoordsTracker extends Module {
         .build()
     );
 
-    private final Map<PlayerEntity, Vec3d> lastPositions = new HashMap<>();
+    private final Map<Player, Vec3> lastPositions = new HashMap<>();
 
     public PlayerCoordsTracker() {
         super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "Player-Coords-Tracker", "Tracks coordinates from players logging in, logging out, or teleporting.");
@@ -65,13 +65,13 @@ public class PlayerCoordsTracker extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         // 1. Detect Logins and Teleports
-        for (PlayerEntity player : mc.world.getPlayers()) {
+        for (Player player : mc.level.players()) {
             if (player == mc.player) continue;
 
-            Vec3d currentPos = new Vec3d(player.getX(), player.getY(), player.getZ());
+            Vec3 currentPos = new Vec3(player.getX(), player.getY(), player.getZ());
             
             if (!lastPositions.containsKey(player)) {
                 // APPEARED
@@ -79,7 +79,7 @@ public class PlayerCoordsTracker extends Module {
                     sendMessage(msgAppeared.get(), player, currentPos);
                 }
             } else {
-                Vec3d lastPos = lastPositions.get(player);
+                Vec3 lastPos = lastPositions.get(player);
                 // TELEPORT CHECK (Dist > 1 block)
                 if (logTeleports.get() && lastPos.distanceTo(currentPos) > 1.0) {
                     sendMessage(msgTeleportFrom.get(), player, lastPos);
@@ -91,8 +91,8 @@ public class PlayerCoordsTracker extends Module {
 
         // 2. Detect Logouts
         lastPositions.entrySet().removeIf(entry -> {
-            PlayerEntity player = entry.getKey();
-            if (!mc.world.getPlayers().contains(player)) {
+            Player player = entry.getKey();
+            if (!mc.level.players().contains(player)) {
                 if (logLogouts.get()) {
                     sendMessage(msgDisappeared.get(), player, entry.getValue());
                 }
@@ -102,7 +102,7 @@ public class PlayerCoordsTracker extends Module {
         });
     }
 
-    private void sendMessage(String format, PlayerEntity player, Vec3d pos) {
+    private void sendMessage(String format, Player player, Vec3 pos) {
         String msg = format.replace("{PLAYER}", player.getName().getString())
                            .replace("{X}", String.format("%.0f", pos.x))
                            .replace("{Y}", String.format("%.0f", pos.y))

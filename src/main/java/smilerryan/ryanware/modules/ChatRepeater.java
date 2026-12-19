@@ -4,7 +4,7 @@ import meteordevelopment.meteorclient.events.game.ReceiveMessageEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.Arrays;
@@ -29,7 +29,7 @@ public class ChatRepeater extends Module {
         .build()
     );
 
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
 
     private static final Pattern TIME_PREFIX = Pattern.compile("^\\s*<\\d{2}:\\d{2}:\\d{2}>\\s*");
     private static final String RYANWARE_PREFIX = "[Meteor] [RyanWare ";
@@ -108,7 +108,7 @@ public class ChatRepeater extends Module {
                     return;
                 }
 
-                if (mc.getNetworkHandler() != null && finalMessage != null) {
+                if (mc.getConnection() != null && finalMessage != null) {
                     smilerryan.ryanware.utils.SendChat.any(finalMessage);
                 }
             });

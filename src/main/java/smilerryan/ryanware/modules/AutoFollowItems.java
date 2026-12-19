@@ -9,9 +9,9 @@ import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.DoubleSetting;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.Vec3;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.List;
@@ -61,15 +61,15 @@ public class AutoFollowItems extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.world == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) return;
 
         // Detect manual movement input
-        if (mc.options.forwardKey.isPressed() || mc.options.backKey.isPressed()
-            || mc.options.leftKey.isPressed() || mc.options.rightKey.isPressed()
-            || mc.options.jumpKey.isPressed() || mc.options.sprintKey.isPressed()) {
+        if (mc.options.keyUp.isDown() || mc.options.keyDown.isDown()
+            || mc.options.keyLeft.isDown() || mc.options.keyRight.isDown()
+            || mc.options.keyJump.isDown() || mc.options.keySprint.isDown()) {
             lastManualInputTime = System.currentTimeMillis();
             if (wasAutoWalking) {
-                mc.options.forwardKey.setPressed(false);
+                mc.options.keyUp.setDown(false);
                 wasAutoWalking = false;
             }
             return;
@@ -78,7 +78,7 @@ public class AutoFollowItems extends Module {
         // Check if 0.5s has passed since last manual input
         if (System.currentTimeMillis() - lastManualInputTime < 500) {
             if (wasAutoWalking) {
-                mc.options.forwardKey.setPressed(false);
+                mc.options.keyUp.setDown(false);
                 wasAutoWalking = false;
             }
             return;
@@ -89,30 +89,30 @@ public class AutoFollowItems extends Module {
         if (closest == null) {
             // Stop auto-walk if we were auto-walking
             if (wasAutoWalking) {
-                mc.options.forwardKey.setPressed(false);
+                mc.options.keyUp.setDown(false);
                 wasAutoWalking = false;
             }
             return;
         }
 
         // Look at item
-        lookAt(closest.getEntityPos());
+        lookAt(closest.position());
 
         // Stop auto-walk if item is within pickup range
-        if (mc.player.squaredDistanceTo(closest) <= 1.0) {
+        if (mc.player.distanceToSqr(closest) <= 1.0) {
             if (wasAutoWalking) {
-                mc.options.forwardKey.setPressed(false);
+                mc.options.keyUp.setDown(false);
                 wasAutoWalking = false;
             }
             return;
         }
 
         if (autoWalkJump.get()) {
-            mc.options.forwardKey.setPressed(true);
+            mc.options.keyUp.setDown(true);
             wasAutoWalking = true;
 
             if (mc.player.horizontalCollision) {
-                mc.player.jump();
+                mc.player.jumpFromGround();
             }
         }
     }
@@ -120,7 +120,7 @@ public class AutoFollowItems extends Module {
     @Override
     public void onDeactivate() {
         if (wasAutoWalking) {
-            mc.options.forwardKey.setPressed(false);
+            mc.options.keyUp.setDown(false);
             wasAutoWalking = false;
         }
     }
@@ -129,11 +129,11 @@ public class AutoFollowItems extends Module {
         ItemEntity closest = null;
         double closestDist = Double.MAX_VALUE;
 
-        for (Entity e : mc.world.getEntities()) {
+        for (Entity e : mc.level.entitiesForRendering()) {
             if (!(e instanceof ItemEntity item)) continue;
             if (!passesFilter(item)) continue;
 
-            double dist = mc.player.squaredDistanceTo(item);
+            double dist = mc.player.distanceToSqr(item);
             if (maxDistance.get() > 0 && dist > maxDistance.get() * maxDistance.get()) continue;
 
             if (dist < closestDist) {
@@ -147,7 +147,7 @@ public class AutoFollowItems extends Module {
     private boolean passesFilter(ItemEntity item) {
         if (filterMode.get() == FilterMode.Off) return true;
 
-        String name = item.getStack().getName().getString().toLowerCase();
+        String name = item.getItem().getHoverName().getString().toLowerCase();
         boolean inList = itemList.get().stream().anyMatch(s -> name.contains(s.toLowerCase()));
 
         if (filterMode.get() == FilterMode.Whitelist) return inList;
@@ -155,8 +155,8 @@ public class AutoFollowItems extends Module {
         return true;
     }
 
-    private void lookAt(Vec3d target) {
-        Vec3d eyes = mc.player.getEyePos();
+    private void lookAt(Vec3 target) {
+        Vec3 eyes = mc.player.getEyePosition();
         double dx = target.x - eyes.x;
         double dy = target.y - eyes.y;
         double dz = target.z - eyes.z;
@@ -165,7 +165,7 @@ public class AutoFollowItems extends Module {
         float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0F);
         float pitch = (float) -Math.toDegrees(Math.atan2(dy, dist));
 
-        mc.player.setYaw(yaw);
-        mc.player.setPitch(pitch);
+        mc.player.setYRot(yaw);
+        mc.player.setXRot(pitch);
     }
 }

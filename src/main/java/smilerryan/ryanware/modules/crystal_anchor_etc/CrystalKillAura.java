@@ -3,14 +3,14 @@ package smilerryan.ryanware.modules.crystal_anchor_etc;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.meteorclient.events.world.TickEvent;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.Minecraft;
 import smilerryan.ryanware.RyanWare;
 
 public class CrystalKillAura extends Module {
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
 
     public CrystalKillAura() {
         super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "Crystal-Kill-Aura", "Breaks end crystals as fast as possible.");
@@ -18,20 +18,20 @@ public class CrystalKillAura extends Module {
 
     @EventHandler
     public void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
-        ClientPlayerEntity player = mc.player;
+        if (mc.player == null || mc.level == null) return;
+        LocalPlayer player = mc.player;
 
         // fixed reach (uses player's normal reach; adjust if you add reach-detect later)
         double reach = 6.0;
         double reachSq = reach * reach;
 
-        for (var ent : mc.world.getEntities()) {
-            if (!(ent instanceof EndCrystalEntity)) continue;
-            EndCrystalEntity crystal = (EndCrystalEntity) ent;
+        for (var ent : mc.level.entitiesForRendering()) {
+            if (!(ent instanceof EndCrystal)) continue;
+            EndCrystal crystal = (EndCrystal) ent;
 
-            if (player.squaredDistanceTo(crystal) <= reachSq) {
-                try { mc.interactionManager.attackEntity(player, crystal); } catch (Throwable ignored) {}
-                player.swingHand(Hand.MAIN_HAND);
+            if (player.distanceToSqr(crystal) <= reachSq) {
+                try { mc.gameMode.attack(player, crystal); } catch (Throwable ignored) {}
+                player.swing(InteractionHand.MAIN_HAND, player.getItemInHand(InteractionHand.MAIN_HAND).getInteractAnimation(), false);
             }
         }
     }

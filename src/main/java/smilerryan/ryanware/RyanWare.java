@@ -8,11 +8,11 @@ import meteordevelopment.meteorclient.commands.Commands;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.impl.metadata.LoaderModMetadata;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import smilerryan.ryanware.modules.*;
@@ -86,15 +86,13 @@ public class RyanWare extends MeteorAddon {
                     }
                     if (meta.getCustomValue("ryanware:icon-extras") != null) {
                         String iconName = meta.getCustomValue("ryanware:icon-extras").getAsString().toLowerCase(Locale.ROOT);
-                        Identifier id = Identifier.of("minecraft", iconName);
-                        iconItem_extras = Registries.ITEM.get(id);
-                        if (iconItem_extras == null) iconItem_extras = Items.SPONGE;
+                        Identifier id = Identifier.fromNamespaceAndPath("minecraft", iconName);
+                        iconItem_extras = BuiltInRegistries.ITEM.get(id).map(ref -> ref.value()).orElse(Items.SPONGE);
                     }
                     if (meta.getCustomValue("ryanware:icon-standard") != null) {
                         String iconName = meta.getCustomValue("ryanware:icon-standard").getAsString().toLowerCase(Locale.ROOT);
-                        Identifier id = Identifier.of("minecraft", iconName);
-                        iconItem_standard = Registries.ITEM.get(id);
-                        if (iconItem_standard == null) iconItem_standard = Items.SPONGE;
+                        Identifier id = Identifier.fromNamespaceAndPath("minecraft", iconName);
+                        iconItem_standard = BuiltInRegistries.ITEM.get(id).map(ref -> ref.value()).orElse(Items.SPONGE);
                     }
                 } catch (Exception e) {
                     LOG.error("Failed to read mod metadata or override values.", e);
@@ -104,8 +102,8 @@ public class RyanWare extends MeteorAddon {
             LOG.error("Failed to access mod container", e);
         }
 
-        CATEGORY_EXTRAS = new Category(catName_extras, iconItem_extras.getDefaultStack());
-        CATEGORY_STANDARD = new Category(catName_standard, iconItem_standard.getDefaultStack());
+        CATEGORY_EXTRAS = new Category(catName_extras, () -> iconItem_extras.getDefaultInstance());
+        CATEGORY_STANDARD = new Category(catName_standard, () -> iconItem_standard.getDefaultInstance());
     }
 
     @Override

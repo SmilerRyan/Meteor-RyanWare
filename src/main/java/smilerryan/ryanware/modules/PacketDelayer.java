@@ -9,8 +9,9 @@ import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.network.PacketUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketType;
+import net.minecraft.sounds.SoundEvents;
 
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -26,21 +27,19 @@ public class PacketDelayer extends Module {
         Both
     }
 
-    private final Setting<Set<Class<? extends Packet<?>>>> c2sPackets = settings.getDefaultGroup().add(
+    private final Setting<Set<PacketType<? extends Packet<?>>>> c2sPackets = settings.getDefaultGroup().add(
         new PacketListSetting.Builder()
             .name("packets-to-delay-or-drop (C2S)")
             .description("Client-to-server packets selected here will be delayed or dropped.")
-            .filter(PacketUtils.getC2SPackets()::contains)
-            .defaultValue(new HashSet<>(PacketUtils.getC2SPackets()))
+            .serverbound()
             .build()
     );
 
-    private final Setting<Set<Class<? extends Packet<?>>>> s2cPackets = settings.getDefaultGroup().add(
+    private final Setting<Set<PacketType<? extends Packet<?>>>> s2cPackets = settings.getDefaultGroup().add(
         new PacketListSetting.Builder()
             .name("packets-to-delay-or-drop (S2C)")
             .description("Server-to-client packets selected here will be delayed or dropped.")
-            .filter(PacketUtils.getS2CPackets()::contains)
-            .defaultValue(new HashSet<>(PacketUtils.getS2CPackets()))
+            .clientbound()
             .build()
     );
 
@@ -101,7 +100,7 @@ public class PacketDelayer extends Module {
         while (!delayingC2S.isEmpty()) {
             Packet<?> p = delayingC2S.poll();
             try {
-                mc.getNetworkHandler().sendPacket(p);
+                mc.getConnection().send(p);
                 delayedC2S++;
             } catch (Exception ignored) {}
         }
@@ -132,7 +131,7 @@ public class PacketDelayer extends Module {
 
     @EventHandler
     private void onSend(PacketEvent.Send event) {
-        if (c2sPackets.get().contains(event.packet.getClass())) {
+        if (c2sPackets.get().contains(event.packet.type())) {
             event.cancel();
             if (c2sDrop.get()) droppedC2S++;
             else delayingC2S.add(event.packet);
@@ -142,7 +141,7 @@ public class PacketDelayer extends Module {
 
     @EventHandler
     private void onReceive(PacketEvent.Receive event) {
-        if (s2cPackets.get().contains(event.packet.getClass())) {
+        if (s2cPackets.get().contains(event.packet.type())) {
             event.cancel();
             if (s2cDrop.get()) droppedS2C++;
             else delayingS2C.add(event.packet);

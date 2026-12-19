@@ -5,8 +5,8 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.orbit.EventHandler;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.client.player.LocalPlayer;
 
 import smilerryan.ryanware.RyanWare;
 
@@ -130,9 +130,9 @@ public class AutoGroom extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
-        PlayerEntity target = getClosestPlayer();
+        Player target = getClosestPlayer();
         if (target == null) return;
 
         if (followEnabled.get()) followPlayer(target);
@@ -141,10 +141,10 @@ public class AutoGroom extends Module {
         handleAutoShift(target);
     }
 
-    private PlayerEntity getClosestPlayer() {
-        ClientPlayerEntity self = mc.player;
+    private Player getClosestPlayer() {
+        LocalPlayer self = mc.player;
 
-        return mc.world.getPlayers().stream()
+        return mc.level.players().stream()
             .filter(p -> p != self)
             .filter(p -> !p.isSpectator())
             .filter(p -> p.distanceTo(self) <= followRange.get())
@@ -152,7 +152,7 @@ public class AutoGroom extends Module {
             .orElse(null);
     }
 
-    private void followPlayer(PlayerEntity target) {
+    private void followPlayer(Player target) {
         double dx = target.getX() - mc.player.getX();
         double dy = target.getY() + target.getEyeHeight(mc.player.getPose()) - (mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()));
         double dz = target.getZ() - mc.player.getZ();
@@ -164,7 +164,7 @@ public class AutoGroom extends Module {
 
         double velX = (dx / horizontalDistance) * moveSpeed;
         double velZ = (dz / horizontalDistance) * moveSpeed;
-        double velY = mc.player.getVelocity().y;
+        double velY = mc.player.getDeltaMovement().y;
 
         if (cheating.get()) {
             // Fly directly toward target (up or down)
@@ -174,20 +174,20 @@ public class AutoGroom extends Module {
             velZ = (dz / totalDistance) * moveSpeed;
         } else {
             // Normal jumping if there's a block in the way
-            if (!mc.player.isOnGround()) {
-                velY = mc.player.getVelocity().y; // keep current vertical motion
+            if (!mc.player.onGround()) {
+                velY = mc.player.getDeltaMovement().y; // keep current vertical motion
             } else {
                 // check block above
-                if (!mc.world.isAir(mc.player.getBlockPos().up())) {
-                    mc.player.jump();
+                if (!mc.level.isEmptyBlock(mc.player.blockPosition().above())) {
+                    mc.player.jumpFromGround();
                 }
             }
         }
 
-        mc.player.setVelocity(velX, velY, velZ);
+        mc.player.setDeltaMovement(velX, velY, velZ);
     }
 
-    private void handleMessaging(PlayerEntity target, PlayerEntity ignored) {
+    private void handleMessaging(Player target, Player ignored) {
         timer++;
 
         if (timer < delay.get()) return;
@@ -212,10 +212,10 @@ public class AutoGroom extends Module {
         msgIndex = (msgIndex + 1) % msgs.size();
     }
 
-    private void handleAutoShift(PlayerEntity target) {
+    private void handleAutoShift(Player target) {
         if (!autoShift.get() || target == null) {
             isShifting = false;
-            mc.options.sneakKey.setPressed(false);
+            mc.options.keyShift.setDown(false);
             shiftTimer = 0;
             return;
         }
@@ -223,7 +223,7 @@ public class AutoGroom extends Module {
         double distance = mc.player.distanceTo(target);
         if (distance > shiftMaxDistance.get()) {
             isShifting = false;
-            mc.options.sneakKey.setPressed(false);
+            mc.options.keyShift.setDown(false);
             shiftTimer = 0;
             return;
         }
@@ -231,7 +231,7 @@ public class AutoGroom extends Module {
         shiftTimer++;
         if (shiftTimer >= shiftDelay.get()) {
             isShifting = !isShifting;
-            mc.options.sneakKey.setPressed(isShifting);
+            mc.options.keyShift.setDown(isShifting);
             shiftTimer = 0;
         }
     }
@@ -239,6 +239,6 @@ public class AutoGroom extends Module {
     @Override
     public void onDeactivate() {
         // Ensure shift is released when module disables
-        mc.options.sneakKey.setPressed(false);
+        mc.options.keyShift.setDown(false);
     }
 }

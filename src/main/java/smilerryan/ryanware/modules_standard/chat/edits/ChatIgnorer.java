@@ -8,7 +8,7 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 import java.util.List;
 import java.util.regex.Pattern;
 

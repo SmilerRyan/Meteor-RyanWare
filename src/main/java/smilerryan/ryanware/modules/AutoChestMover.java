@@ -4,20 +4,24 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.ChestBlockEntity;
-import net.minecraft.block.entity.ShulkerBoxBlockEntity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.*;
-import net.minecraft.world.RaycastContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
 
 import java.util.*;
 
@@ -117,7 +121,7 @@ public class AutoChestMover extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         switch (currentState) {
             case GOING_TO_SOURCE:
@@ -194,8 +198,8 @@ public class AutoChestMover extends Module {
     }
 
     private boolean moveToPosition(BlockPos target) {
-        Vec3d playerPos = mc.player.getEntityPos();
-        Vec3d targetPos = Vec3d.ofCenter(target);
+        Vec3 playerPos = mc.player.position();
+        Vec3 targetPos = Vec3.atCenterOf(target);
         double distance = playerPos.distanceTo(targetPos);
 
         if (distance < 2.0) {
@@ -213,15 +217,15 @@ public class AutoChestMover extends Module {
             double angle = Math.atan2(dz, dx);
             double vx = Math.cos(angle) * speed;
             double vz = Math.sin(angle) * speed;
-            mc.player.setVelocity(vx, mc.player.getVelocity().y, vz);
+            mc.player.setDeltaMovement(vx, mc.player.getDeltaMovement().y, vz);
 
             // Look towards target
             float yaw = (float) Math.toDegrees(angle) - 90f;
-            mc.player.setYaw(smooth(mc.player.getYaw(), yaw));
+            mc.player.setYRot(smooth(mc.player.getYRot(), yaw));
         }
 
-        if (dy > 0.5 && mc.player.getVelocity().y <= 0.01) {
-            mc.player.jump();
+        if (dy > 0.5 && mc.player.getDeltaMovement().y <= 0.01) {
+            mc.player.jumpFromGround();
         }
 
         return false;
@@ -230,14 +234,14 @@ public class AutoChestMover extends Module {
     private void findChestsAtSource() {
         chestsToCheck.clear();
         int r = (int) Math.ceil(sourceRadius.get());
-        BlockPos.Mutable mut = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos mut = new BlockPos.MutableBlockPos();
 
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {
                     mut.set(sourcePos.getX() + x, sourcePos.getY() + y, sourcePos.getZ() + z);
                     if (isChestBlock(mut) && !emptyChests.contains(mut)) {
-                        chestsToCheck.add(mut.toImmutable());
+                        chestsToCheck.add(mut.immutable());
                     }
                 }
             }
@@ -255,7 +259,7 @@ public class AutoChestMover extends Module {
 
         if (!isChestBlock(chestPos)) return;
 
-        double distance = mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(chestPos));
+        double distance = mc.player.position().distanceTo(Vec3.atCenterOf(chestPos));
         if (distance > 4.5) {
             // Move closer to chest
             moveToPosition(chestPos);
@@ -267,44 +271,44 @@ public class AutoChestMover extends Module {
         lookAt(chestPos);
         
         BlockHitResult hitResult = new BlockHitResult(
-            Vec3d.ofCenter(chestPos),
+            Vec3.atCenterOf(chestPos),
             Direction.UP,
             chestPos,
             false
         );
 
-        mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hitResult);
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hitResult);
 
         // Mark as checked and try to take items
         checkedChests.add(chestPos);
         
-        if (mc.player.currentScreenHandler != mc.player.playerScreenHandler) {
+        if (mc.player.containerMenu != mc.player.inventoryMenu) {
             takeAllItemsFromContainer();
         }
     }
 
     private void takeAllItemsFromContainer() {
-        if (mc.player.currentScreenHandler == null) return;
+        if (mc.player.containerMenu == null) return;
 
         // Take items from container slots (usually first 27 or 54 slots for chests)
-        int containerSize = mc.player.currentScreenHandler.slots.size() - 36; // Exclude player inventory
+        int containerSize = mc.player.containerMenu.slots.size() - 36; // Exclude player inventory
         
         for (int i = 0; i < containerSize; i++) {
             if (isInventoryFull()) break;
             
-            ItemStack stack = mc.player.currentScreenHandler.getSlot(i).getStack();
+            ItemStack stack = mc.player.containerMenu.getSlot(i).getItem();
             if (!stack.isEmpty()) {
-                mc.interactionManager.clickSlot(
-                    mc.player.currentScreenHandler.syncId,
+                mc.gameMode.handleContainerInput(
+                    mc.player.containerMenu.containerId,
                     i,
                     0,
-                    SlotActionType.QUICK_MOVE,
+                    ContainerInput.QUICK_MOVE,
                     mc.player
                 );
             }
         }
 
-        mc.player.closeHandledScreen();
+        mc.player.closeContainer();
     }
 
     private boolean depositItems() {
@@ -315,7 +319,7 @@ public class AutoChestMover extends Module {
         }
 
         for (BlockPos chestPos : destChests) {
-            double distance = mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(chestPos));
+            double distance = mc.player.position().distanceTo(Vec3.atCenterOf(chestPos));
             if (distance > 4.5) {
                 moveToPosition(chestPos);
                 continue;
@@ -324,17 +328,17 @@ public class AutoChestMover extends Module {
             lookAt(chestPos);
             
             BlockHitResult hitResult = new BlockHitResult(
-                Vec3d.ofCenter(chestPos),
+                Vec3.atCenterOf(chestPos),
                 Direction.UP,
                 chestPos,
                 false
             );
 
-            mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, hitResult);
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hitResult);
 
-            if (mc.player.currentScreenHandler != mc.player.playerScreenHandler) {
+            if (mc.player.containerMenu != mc.player.inventoryMenu) {
                 boolean deposited = depositAllItemsToContainer();
-                mc.player.closeHandledScreen();
+                mc.player.closeContainer();
                 
                 if (deposited && !hasItemsInInventory()) {
                     return true;
@@ -346,19 +350,19 @@ public class AutoChestMover extends Module {
     }
 
     private boolean depositAllItemsToContainer() {
-        if (mc.player.currentScreenHandler == null) return false;
+        if (mc.player.containerMenu == null) return false;
 
         boolean depositedAny = false;
         
         // Deposit items from player inventory (slots 36+ in screen handler)
-        for (int i = 36; i < mc.player.currentScreenHandler.slots.size(); i++) {
-            ItemStack stack = mc.player.currentScreenHandler.getSlot(i).getStack();
+        for (int i = 36; i < mc.player.containerMenu.slots.size(); i++) {
+            ItemStack stack = mc.player.containerMenu.getSlot(i).getItem();
             if (!stack.isEmpty()) {
-                mc.interactionManager.clickSlot(
-                    mc.player.currentScreenHandler.syncId,
+                mc.gameMode.handleContainerInput(
+                    mc.player.containerMenu.containerId,
                     i,
                     0,
-                    SlotActionType.QUICK_MOVE,
+                    ContainerInput.QUICK_MOVE,
                     mc.player
                 );
                 depositedAny = true;
@@ -371,14 +375,14 @@ public class AutoChestMover extends Module {
     private List<BlockPos> findDestinationChests() {
         List<BlockPos> chests = new ArrayList<>();
         int r = (int) Math.ceil(destRadius.get());
-        BlockPos.Mutable mut = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos mut = new BlockPos.MutableBlockPos();
 
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {
                     mut.set(destPos.getX() + x, destPos.getY() + y, destPos.getZ() + z);
                     if (isChestBlock(mut)) {
-                        chests.add(mut.toImmutable());
+                        chests.add(mut.immutable());
                     }
                 }
             }
@@ -388,13 +392,13 @@ public class AutoChestMover extends Module {
     }
 
     private void collectNearbyItems() {
-        for (ItemEntity item : mc.world.getEntitiesByClass(ItemEntity.class, 
-             Box.of(Vec3d.ofCenter(sourcePos), sourceRadius.get() * 2, sourceRadius.get() * 2, sourceRadius.get() * 2),
+        for (ItemEntity item : mc.level.getEntitiesOfClass(ItemEntity.class, 
+             new AABB(sourcePos.getX() + 0.5 - sourceRadius.get() * 2, sourcePos.getY() + 0.5 - sourceRadius.get() * 2, sourcePos.getZ() + 0.5 - sourceRadius.get() * 2, sourcePos.getX() + 0.5 + sourceRadius.get() * 2, sourcePos.getY() + 0.5 + sourceRadius.get() * 2, sourcePos.getZ() + 0.5 + sourceRadius.get() * 2),
              entity -> true)) {
             
-            double distance = mc.player.getEntityPos().distanceTo(item.getEntityPos());
+            double distance = mc.player.position().distanceTo(item.position());
             if (distance < 4.0 && !isInventoryFull()) {
-                Vec3d itemPos = item.getEntityPos();
+                Vec3 itemPos = item.position();
                 double dx = itemPos.x - mc.player.getX();
                 double dz = itemPos.z - mc.player.getZ();
                 double speed = 0.08;
@@ -403,14 +407,14 @@ public class AutoChestMover extends Module {
                     double angle = Math.atan2(dz, dx);
                     double vx = Math.cos(angle) * speed;
                     double vz = Math.sin(angle) * speed;
-                    mc.player.setVelocity(vx, mc.player.getVelocity().y, vz);
+                    mc.player.setDeltaMovement(vx, mc.player.getDeltaMovement().y, vz);
                 }
             }
         }
     }
 
     private boolean isChestBlock(BlockPos pos) {
-        Block block = mc.world.getBlockState(pos).getBlock();
+        Block block = mc.level.getBlockState(pos).getBlock();
         return block == Blocks.CHEST || 
                block == Blocks.TRAPPED_CHEST ||
                block == Blocks.ENDER_CHEST ||
@@ -419,7 +423,7 @@ public class AutoChestMover extends Module {
 
     private boolean isInventoryFull() {
         for (int i = 0; i < 36; i++) {
-            if (mc.player.getInventory().getStack(i).isEmpty()) {
+            if (mc.player.getInventory().getItem(i).isEmpty()) {
                 return false;
             }
         }
@@ -428,7 +432,7 @@ public class AutoChestMover extends Module {
 
     private boolean hasItemsInInventory() {
         for (int i = 0; i < 36; i++) {
-            if (!mc.player.getInventory().getStack(i).isEmpty()) {
+            if (!mc.player.getInventory().getItem(i).isEmpty()) {
                 return true;
             }
         }
@@ -441,26 +445,26 @@ public class AutoChestMover extends Module {
     }
 
     private boolean hasItemsOnFloor() {
-        return !mc.world.getEntitiesByClass(ItemEntity.class,
-            Box.of(Vec3d.ofCenter(sourcePos), sourceRadius.get() * 2, sourceRadius.get() * 2, sourceRadius.get() * 2),
+        return !mc.level.getEntitiesOfClass(ItemEntity.class,
+            new AABB(sourcePos.getX() + 0.5 - sourceRadius.get() * 2, sourcePos.getY() + 0.5 - sourceRadius.get() * 2, sourcePos.getZ() + 0.5 - sourceRadius.get() * 2, sourcePos.getX() + 0.5 + sourceRadius.get() * 2, sourcePos.getY() + 0.5 + sourceRadius.get() * 2, sourcePos.getZ() + 0.5 + sourceRadius.get() * 2),
             entity -> true).isEmpty();
     }
 
     private void lookAt(BlockPos pos) {
-        Vec3d center = Vec3d.ofCenter(pos);
-        Vec3d eye = mc.player.getCameraPosVec(1f);
-        Vec3d delta = center.subtract(eye);
+        Vec3 center = Vec3.atCenterOf(pos);
+        Vec3 eye = mc.player.getEyePosition(1f);
+        Vec3 delta = center.subtract(eye);
         double distXZ = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
 
         float yaw = (float) Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90f;
         float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, distXZ));
 
-        mc.player.setYaw(smooth(mc.player.getYaw(), yaw));
-        mc.player.setPitch(smooth(mc.player.getPitch(), pitch));
+        mc.player.setYRot(smooth(mc.player.getYRot(), yaw));
+        mc.player.setXRot(smooth(mc.player.getXRot(), pitch));
     }
 
     private float smooth(float current, float target) {
-        float diff = MathHelper.wrapDegrees(target - current);
+        float diff = Mth.wrapDegrees(target - current);
         float randomness = (float) ((rand.nextDouble() - 0.5) * 0.5);
         return current + diff * 0.3f + randomness;
     }

@@ -10,9 +10,9 @@ import meteordevelopment.orbit.EventHandler;
 
 import smilerryan.ryanware.RyanWare;
 
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
-import net.minecraft.network.packet.c2s.common.CommonPongC2SPacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
+import net.minecraft.network.protocol.common.ServerboundPongPacket;
 
 public class PacketLimiter extends Module {
 
@@ -72,7 +72,7 @@ public class PacketLimiter extends Module {
     private void onSend(PacketEvent.Send event) {
         Packet<?> packet = event.packet;
 
-        if (packet instanceof KeepAliveC2SPacket || packet instanceof CommonPongC2SPacket) {
+        if (packet instanceof ServerboundKeepAlivePacket || packet instanceof ServerboundPongPacket) {
             return;
         }
 

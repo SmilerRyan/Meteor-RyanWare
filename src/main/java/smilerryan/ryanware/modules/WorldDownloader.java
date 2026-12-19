@@ -3,9 +3,9 @@ package smilerryan.ryanware.modules;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.meteorclient.events.world.TickEvent;
-import net.minecraft.client.network.ServerInfo;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.nbt.*;
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.level.ChunkPos;
 import smilerryan.ryanware.RyanWare;
 
 import java.io.*;
@@ -23,15 +23,15 @@ public class WorldDownloader extends Module {
 
     @Override
     public void onActivate() {
-        if (mc.world == null || mc.getServer() != null) {
+        if (mc.level == null || mc.getSingleplayerServer() != null) {
             error("Not in multiplayer world.");
             toggle();
             return;
         }
 
-        ServerInfo server = mc.getCurrentServerEntry();
-        String name = (server != null) ? server.address.replace(":", "_") : "unknown_server";
-        saveDir = new File(mc.runDirectory, "saves/downloaded_" + name);
+        ServerData server = mc.getCurrentServer();
+        String name = (server != null) ? server.ip.replace(":", "_") : "unknown_server";
+        saveDir = new File(mc.gameDirectory, "saves/downloaded_" + name);
         regionDir = new File(saveDir, "region");
         regionDir.mkdirs();
 
@@ -48,10 +48,10 @@ public class WorldDownloader extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.world == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) return;
 
-        int playerChunkX = mc.player.getChunkPos().x;
-        int playerChunkZ = mc.player.getChunkPos().z;
+        int playerChunkX = mc.player.chunkPosition().x();
+        int playerChunkZ = mc.player.chunkPosition().z();
 
         for (int dx = -8; dx <= 8; dx++) {
             for (int dz = -8; dz <= 8; dz++) {
@@ -69,28 +69,28 @@ public class WorldDownloader extends Module {
 
     private void saveEmptyChunk(ChunkPos pos) {
         try {
-            NbtCompound root = new NbtCompound();
-            NbtCompound level = new NbtCompound();
+            CompoundTag root = new CompoundTag();
+            CompoundTag level = new CompoundTag();
 
-            level.putInt("xPos", pos.x);
-            level.putInt("zPos", pos.z);
+            level.putInt("xPos", pos.x());
+            level.putInt("zPos", pos.z());
             level.putLong("LastUpdate", System.currentTimeMillis());
             level.putString("Status", "full");
             level.putInt("DataVersion", 3465); // Minecraft 1.20.6
 
             // Create empty air section at Y=0
-            NbtCompound section = new NbtCompound();
+            CompoundTag section = new CompoundTag();
             section.putByte("Y", (byte) 0);
 
-            NbtList palette = new NbtList();
-            NbtCompound air = new NbtCompound();
+            ListTag palette = new ListTag();
+            CompoundTag air = new CompoundTag();
             air.putString("Name", "minecraft:air");
             palette.add(air);
 
             section.put("Palette", palette);
             section.putLongArray("BlockStates", new long[256]); // all air blocks
 
-            NbtList sections = new NbtList();
+            ListTag sections = new ListTag();
             sections.add(section);
 
             level.put("Sections", sections);
@@ -104,9 +104,9 @@ public class WorldDownloader extends Module {
         }
     }
 
-    private void saveToRegionFile(ChunkPos pos, NbtCompound chunkData) throws IOException {
-        int regionX = pos.x >> 5;
-        int regionZ = pos.z >> 5;
+    private void saveToRegionFile(ChunkPos pos, CompoundTag chunkData) throws IOException {
+        int regionX = pos.x() >> 5;
+        int regionZ = pos.z() >> 5;
         File file = new File(regionDir, "r." + regionX + "." + regionZ + ".mca");
 
         // Initialize file with 8KB header if new or empty
@@ -131,7 +131,7 @@ public class WorldDownloader extends Module {
         offset = (int) (raf.length() / 4096);
 
         // Write location entry in header
-        int headerOffset = 4 * ((pos.x & 31) + (pos.z & 31) * 32);
+        int headerOffset = 4 * ((pos.x() & 31) + (pos.z() & 31) * 32);
         raf.seek(headerOffset);
         raf.writeByte((offset >> 16) & 0xFF);
         raf.writeByte((offset >> 8) & 0xFF);
@@ -157,7 +157,7 @@ public class WorldDownloader extends Module {
             File file = new File(saveDir, "level.dat");
             file.getParentFile().mkdirs();
 
-            NbtCompound data = new NbtCompound();
+            CompoundTag data = new CompoundTag();
             data.putLong("RandomSeed", new Random().nextLong());
             data.putString("generatorName", "default");
             data.putBoolean("MapFeatures", true);
@@ -172,7 +172,7 @@ public class WorldDownloader extends Module {
             data.putInt("Difficulty", 1);
             data.putBoolean("initialized", true);
 
-            NbtCompound root = new NbtCompound();
+            CompoundTag root = new CompoundTag();
             root.put("Data", data);
             root.putInt("DataVersion", 3465);
 

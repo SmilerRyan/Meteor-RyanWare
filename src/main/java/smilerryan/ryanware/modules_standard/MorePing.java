@@ -7,8 +7,8 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.Collections;
@@ -112,11 +112,11 @@ public class MorePing extends Module {
 
     @Override
     public void onDeactivate() {
-        if (mc.getNetworkHandler() != null) {
+        if (mc.getConnection() != null) {
             for (Packet<?> packet : packets.keySet().toArray(new Packet<?>[0])) {
                 packets.removeLong(packet);
                 releasing.add(packet);
-                mc.getNetworkHandler().sendPacket(packet);
+                mc.getConnection().send(packet);
                 releasing.remove(packet);
             }
         }
@@ -152,13 +152,13 @@ public class MorePing extends Module {
     }
 
     private int getPlayerListPing() {
-        if (mc.getNetworkHandler() == null || mc.getSession() == null) {
+        if (mc.getConnection() == null || mc.getUser() == null) {
             return -1;
         }
 
-        String username = mc.getSession().getUsername();
+        String username = mc.getUser().getName();
 
-        for (var entry : mc.getNetworkHandler().getPlayerList()) {
+        for (var entry : mc.getConnection().getOnlinePlayers()) {
             if (entry.getProfile().name().equalsIgnoreCase(username)) {
                 return Math.max(0, entry.getLatency());
             }
@@ -220,7 +220,7 @@ public class MorePing extends Module {
         }
 
         if (mode.get() == PingMode.KEEPALIVE_ONLY
-            && !(packet instanceof KeepAliveC2SPacket)) {
+            && !(packet instanceof ServerboundKeepAlivePacket)) {
             return;
         }
 
@@ -230,7 +230,7 @@ public class MorePing extends Module {
             return;
         }
 
-        if (packet instanceof KeepAliveC2SPacket) {
+        if (packet instanceof ServerboundKeepAlivePacket) {
             lastAppliedDelay = delay;
         }
 
@@ -241,7 +241,7 @@ public class MorePing extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (packets.isEmpty() || mc.getNetworkHandler() == null) {
+        if (packets.isEmpty() || mc.getConnection() == null) {
             return;
         }
 
@@ -252,7 +252,7 @@ public class MorePing extends Module {
                 packets.removeLong(packet);
 
                 releasing.add(packet);
-                mc.getNetworkHandler().sendPacket(packet);
+                mc.getConnection().send(packet);
                 releasing.remove(packet);
             }
         }

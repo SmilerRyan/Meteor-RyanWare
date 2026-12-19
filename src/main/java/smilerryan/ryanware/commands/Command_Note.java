@@ -1,12 +1,13 @@
 package smilerryan.ryanware.commands;
 
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import smilerryan.ryanware.modules_standard.Settings;
 
@@ -39,7 +40,7 @@ public class Command_Note extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
 
         builder.then(literal("path")
             .then(argument("filepath", greedyString())
@@ -62,7 +63,7 @@ public class Command_Note extends Command {
                     if (!file.exists()) {
                         return SINGLE_SUCCESS;
                     }
-                    Util.getOperatingSystem().open(file);
+                    java.awt.Desktop.getDesktop().open(file);
                 } catch (Exception e) {
                     error("Failed to open file: " + e.getMessage());
                 }
@@ -106,15 +107,15 @@ public class Command_Note extends Command {
             }));
     }
 
-    private String getString(CommandContext<CommandSource> context, String name) {
+    private String getString(CommandContext<ClientSuggestionProvider> context, String name) {
         return StringArgumentType.getString(context, name);
     }
 
     private void info(String message) {
-        mc.player.sendMessage(Text.literal("§a[Note] " + message), false);
+        mc.player.sendSystemMessage(Component.literal("§a[Note] " + message));
     }
 
     private void error(String message) {
-        mc.player.sendMessage(Text.literal("§c[Note] " + message), false);
+        mc.player.sendSystemMessage(Component.literal("§c[Note] " + message));
     }
 }

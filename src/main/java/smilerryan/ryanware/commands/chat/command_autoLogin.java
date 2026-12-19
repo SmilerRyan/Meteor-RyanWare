@@ -1,15 +1,16 @@
 package smilerryan.ryanware.commands.chat;
 
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.commands.Command;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.command.CommandSource;
+import net.minecraft.client.Minecraft;
 
 import meteordevelopment.meteorclient.events.game.ReceiveMessageEvent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import meteordevelopment.orbit.EventBus;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -31,9 +32,9 @@ public class command_autoLogin extends Command {
     @EventHandler
     private void onMsg(ReceiveMessageEvent e) {
         if (!e.getMessage().getString().contains("login")) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.getCurrentServerEntry() == null) return;
-        String key = mc.getCurrentServerEntry().address + "|" + mc.getSession().getUsername() + "|";
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.getCurrentServer() == null) return;
+        String key = mc.getCurrentServer().ip + "|" + mc.getUser().getName() + "|";
         for (String line : smilerryan.ryanware.commands.chat.command_autoLogin.load()) {
             if (line.startsWith(key)) {
                 smilerryan.ryanware.utils.SendChat.command("login " + line.replace(key,""));
@@ -42,21 +43,21 @@ public class command_autoLogin extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<CommandSource> b) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> b) {
         b.then(argument("password/off/open", StringArgumentType.greedyString()).executes(c -> {
 
             String argument = StringArgumentType.getString(c, "password/off/open");
 
             if (argument.equals("open")) {
-                if (f.exists()) {Util.getOperatingSystem().open(f);}
+                if (f.exists()) { try { java.awt.Desktop.getDesktop().open(f); } catch (IOException ignored) {} }
                 return SINGLE_SUCCESS;
             }
 
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc.player == null || mc.getCurrentServerEntry() == null) return SINGLE_SUCCESS;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.getCurrentServer() == null) return SINGLE_SUCCESS;
 
-            String server = mc.getCurrentServerEntry().address;
-            String username = mc.getSession().getUsername();
+            String server = mc.getCurrentServer().ip;
+            String username = mc.getUser().getName();
             String key = server + "|" + username + "|";
             
             List<String> l = load();

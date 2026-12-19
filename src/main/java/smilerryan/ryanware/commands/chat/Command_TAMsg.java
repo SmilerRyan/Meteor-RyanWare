@@ -1,11 +1,12 @@
 package smilerryan.ryanware.commands.chat;
 
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import meteordevelopment.meteorclient.commands.Command;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +20,7 @@ public class Command_TAMsg extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<CommandSource> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder
             // msg-to
             .then(literal("msg-to")
@@ -206,7 +207,7 @@ public class Command_TAMsg extends Command {
     // Tpa From Accept
     private void sendTpaFromAccept() {
         addMessageToChat("§6You §caccepted§6 the teleport request!");
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc != null) {
             Thread delayThread = new Thread(() -> {
                 try {
@@ -238,7 +239,7 @@ public class Command_TAMsg extends Command {
     private void sendTpaToAccept(String username) {
         addMessageToChat("§6You will be teleported in §c8§6 seconds!");
         addMessageToChat("§c" + username + " §6has accepted your teleportation request.");
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc != null) {
             Thread delayThread = new Thread(() -> {
                 try {
@@ -252,6 +253,6 @@ public class Command_TAMsg extends Command {
     }
 
     private void addMessageToChat(String message) {
-        MinecraftClient.getInstance().player.sendMessage(Text.of(message.replace('&', '§')), false);
+        Minecraft.getInstance().player.sendSystemMessage(Component.literal(message.replace('&', '§')));
     }
 }

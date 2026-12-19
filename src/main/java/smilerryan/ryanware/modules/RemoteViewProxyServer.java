@@ -10,10 +10,12 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.text.*;
-import net.minecraft.util.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.network.chat.Style;
+import net.minecraft.ChatFormatting;
 import smilerryan.ryanware.RyanWare;
 
 public class RemoteViewProxyServer extends Module {
@@ -85,32 +87,31 @@ public class RemoteViewProxyServer extends Module {
         if (executor != null) executor.shutdownNow();
     }
 
-    private Formatting getFormatting(TextColor color) {
+    private Character getLegacyCode(TextColor color) {
         if (color == null) return null;
-
-        return switch (color.getName()) {
-            case "black" -> Formatting.BLACK;
-            case "dark_blue" -> Formatting.DARK_BLUE;
-            case "dark_green" -> Formatting.DARK_GREEN;
-            case "dark_aqua" -> Formatting.DARK_AQUA;
-            case "dark_red" -> Formatting.DARK_RED;
-            case "dark_purple" -> Formatting.DARK_PURPLE;
-            case "gold" -> Formatting.GOLD;
-            case "gray" -> Formatting.GRAY;
-            case "dark_gray" -> Formatting.DARK_GRAY;
-            case "blue" -> Formatting.BLUE;
-            case "green" -> Formatting.GREEN;
-            case "aqua" -> Formatting.AQUA;
-            case "red" -> Formatting.RED;
-            case "light_purple" -> Formatting.LIGHT_PURPLE;
-            case "yellow" -> Formatting.YELLOW;
-            case "white" -> Formatting.WHITE;
+        return switch (color.getValue()) {
+            case 0x000000 -> '0';
+            case 0x0000AA -> '1';
+            case 0x00AA00 -> '2';
+            case 0x00AAAA -> '3';
+            case 0xAA0000 -> '4';
+            case 0xAA00AA -> '5';
+            case 0xFFAA00 -> '6';
+            case 0xAAAAAA -> '7';
+            case 0x555555 -> '8';
+            case 0x5555FF -> '9';
+            case 0x55FF55 -> 'a';
+            case 0x55FFFF -> 'b';
+            case 0xFF5555 -> 'c';
+            case 0xFF55FF -> 'd';
+            case 0xFFFF55 -> 'e';
+            case 0xFFFFFF -> 'f';
             default -> null;
         };
     }
 
 
-    private String toLegacyString(Text text) {
+    private String toLegacyString(Component text) {
         StringBuilder out = new StringBuilder();
         FormattingMode mode = s_Strings_Formatting_Mode.get();
 
@@ -125,8 +126,8 @@ public class RemoteViewProxyServer extends Module {
 
             TextColor color = style.getColor();
             if (color != null) {
-                Formatting f = getFormatting(color);
-                if (f != null) prefix += "§" + f.getCode();
+                Character legacy = getLegacyCode(color);
+                if (legacy != null) prefix += "§" + legacy;
             }
 
             if (style.isBold()) prefix += "§l";
@@ -193,11 +194,11 @@ public class RemoteViewProxyServer extends Module {
     private void onTick(TickEvent.Post event) {
 
         if (!s_ftd_Forward_Player_List.get()) return;
-        if (mc.getNetworkHandler() == null) return;
+        if (mc.getConnection() == null) return;
 
-        ClientPlayNetworkHandler networkHandler = mc.getNetworkHandler();
+        ClientPacketListener networkHandler = mc.getConnection();
 
-        List<String> currentSnapshot = networkHandler.getPlayerList().stream()
+        List<String> currentSnapshot = networkHandler.getOnlinePlayers().stream()
             .map(e -> e.getProfile().name() + " (" + e.getLatency() + "ms)")
             .collect(Collectors.toList());
 
@@ -284,12 +285,12 @@ public class RemoteViewProxyServer extends Module {
                 //     d.writeBoolean(false); // Has display name
                 // });
 
-                MinecraftClient client = MinecraftClient.getInstance();
+                Minecraft client = Minecraft.getInstance();
                 double initialX = (client != null && client.player != null) ? client.player.getX() : 0;
                 double initialY = (client != null && client.player != null) ? client.player.getY() : 0;
                 double initialZ = (client != null && client.player != null) ? client.player.getZ() : 0;
-                float initialYaw = (client != null && client.player != null) ? client.player.getYaw() : 0;
-                float initialPitch = (client != null && client.player != null) ? client.player.getPitch() : 0;
+                float initialYaw = (client != null && client.player != null) ? client.player.getYRot() : 0;
+                float initialPitch = (client != null && client.player != null) ? client.player.getXRot() : 0;
 
                 sendPacket(0x2F, d -> {
                     if(s_Features_Send_Position_To_Viewers.get()) {
@@ -334,8 +335,8 @@ public class RemoteViewProxyServer extends Module {
                                 if (s_Log_Incoming_Commands.get())
                                     log(s_Strings_command_format.get().replace("{name}",username).replace("{msg}",msg));
                                 if (s_Features_Send_Viewer_Commands.get()) {
-                                    MinecraftClient.getInstance().execute(() -> {
-                                        if (mc.player != null && mc.player.networkHandler != null) {
+                                    Minecraft.getInstance().execute(() -> {
+                                        if (mc.player != null && mc.player.connection != null) {
                                             smilerryan.ryanware.utils.SendChat.command(msg.substring(1));
                                         }
                                     });
@@ -346,8 +347,8 @@ public class RemoteViewProxyServer extends Module {
                                     log(s_Strings_chat_format.get().replace("{name}",username).replace("{msg}",msg));
 
                                 if (s_Features_Send_Viewer_Chat.get()) {
-                                    MinecraftClient.getInstance().execute(() -> {
-                                        if (mc.player != null && mc.player.networkHandler != null) {
+                                    Minecraft.getInstance().execute(() -> {
+                                        if (mc.player != null && mc.player.connection != null) {
                                             smilerryan.ryanware.utils.SendChat.chat(msg);
                                         }
                                     });
@@ -394,7 +395,7 @@ public class RemoteViewProxyServer extends Module {
                 if (!running) return;
 
                 try {
-                    MinecraftClient client = MinecraftClient.getInstance();
+                    Minecraft client = Minecraft.getInstance();
                     if (client == null || client.player == null) return;
 
                     sendPacket(0x2F, d -> {
@@ -402,8 +403,8 @@ public class RemoteViewProxyServer extends Module {
                             d.writeDouble(client.player.getX());
                             d.writeDouble(client.player.getY());
                             d.writeDouble(client.player.getZ());
-                            d.writeFloat(client.player.getYaw());
-                            d.writeFloat(client.player.getPitch());
+                            d.writeFloat(client.player.getYRot());
+                            d.writeFloat(client.player.getXRot());
                         } else {
                             d.writeDouble(0);
                             d.writeDouble(0);
@@ -517,12 +518,12 @@ public class RemoteViewProxyServer extends Module {
     private void log(String m) {
         String msg = s_Strings_prefix.get() + m;
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client == null) return;
 
         client.execute(() -> {
             if (client.player != null) {
-                client.player.sendMessage(Text.literal(msg), false);
+                client.player.sendSystemMessage(Component.literal(msg));
             }
         });
     }

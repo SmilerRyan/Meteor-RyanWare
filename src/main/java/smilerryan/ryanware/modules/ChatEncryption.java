@@ -7,9 +7,9 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import smilerryan.ryanware.RyanWare;
 
-import net.minecraft.text.Text;
-import net.minecraft.text.Style;
-import net.minecraft.text.TextColor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
@@ -23,9 +23,9 @@ import java.util.regex.Pattern;
 
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
 
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ChatCommandSignedC2SPacket;
-import net.minecraft.network.packet.c2s.play.CommandExecutionC2SPacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket;
+import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 
 public class ChatEncryption extends Module {
 
@@ -139,9 +139,9 @@ public class ChatEncryption extends Module {
         Packet<?> packet = event.packet;
         String command = null;
 
-        if (packet instanceof CommandExecutionC2SPacket cmdPacket) {
+        if (packet instanceof ServerboundChatCommandPacket cmdPacket) {
             command = cmdPacket.command();
-        } else if (packet instanceof ChatCommandSignedC2SPacket signedPacket) {
+        } else if (packet instanceof ServerboundChatCommandSignedPacket signedPacket) {
             command = signedPacket.command();
         }
 
@@ -213,13 +213,13 @@ public class ChatEncryption extends Module {
         Matcher matcher = pattern.matcher(raw);
         if (!matcher.find()) return;
 
-        net.minecraft.text.MutableText full = Text.literal("");
+        net.minecraft.network.chat.MutableComponent full = Component.literal("");
         int lastEnd = 0;
         matcher.reset();
 
         while (matcher.find()) {
             String before = raw.substring(lastEnd, matcher.start());
-            if (!before.isEmpty()) full.append(Text.literal(before).styled(style -> style)); // Append the non-encrypted text
+            if (!before.isEmpty()) full.append(Component.literal(before).withStyle(style -> style)); // Append the non-encrypted text
 
             String encrypted = matcher.group(1);
 
@@ -232,13 +232,13 @@ public class ChatEncryption extends Module {
             };
 
             // Apply the original style to the decrypted message
-            full.append(Text.literal(decrypted).styled(style -> style.withColor(Style.EMPTY.getColor()))); // Modify as needed to keep the color or other styles
+            full.append(Component.literal(decrypted).withStyle(style -> style.withColor(Style.EMPTY.getColor()))); // Modify as needed to keep the color or other styles
 
             lastEnd = matcher.end();
         }
 
         if (lastEnd < raw.length()) {
-            full.append(Text.literal(raw.substring(lastEnd))); // Append any remaining non-encrypted text
+            full.append(Component.literal(raw.substring(lastEnd))); // Append any remaining non-encrypted text
         }
 
         event.setMessage(full);

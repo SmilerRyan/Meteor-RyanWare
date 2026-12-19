@@ -4,9 +4,9 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import smilerryan.ryanware.RyanWare;
 
 import java.util.HashSet;
@@ -59,7 +59,7 @@ public class CommandAura extends Module {
         .build()
     );
 
-    private final Set<PlayerEntity> trackedPlayers = new HashSet<>();
+    private final Set<Player> trackedPlayers = new HashSet<>();
 
     public CommandAura() {
         super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "Command-Aura", "Sends commands when players enter or leave chunks.");
@@ -67,10 +67,10 @@ public class CommandAura extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
         
         // Check all players in range
-        for (PlayerEntity player : mc.world.getPlayers()) {
+        for (Player player : mc.level.players()) {
             if (player == mc.player) continue; // Skip self
             
             boolean inRange = mc.player.distanceTo(player) <= range.get();
@@ -92,10 +92,10 @@ public class CommandAura extends Module {
         }
         
         // Clean up players that left the world
-        trackedPlayers.removeIf(player -> !mc.world.getPlayers().contains(player));
+        trackedPlayers.removeIf(player -> !mc.level.players().contains(player));
     }
 
-    private void sendCommand(PlayerEntity target, String command) {
+    private void sendCommand(Player target, String command) {
         String commandText = command.replace("{PLAYER}", target.getName().getString());
         smilerryan.ryanware.utils.SendChat.command(commandText.substring(1)); // Remove the leading slash
     }

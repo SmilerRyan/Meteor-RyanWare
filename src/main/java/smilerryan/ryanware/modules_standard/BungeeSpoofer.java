@@ -2,7 +2,7 @@ package smilerryan.ryanware.modules_standard;
 
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import smilerryan.ryanware.RyanWare;
 
 import java.io.BufferedReader;
@@ -99,7 +99,7 @@ public class BungeeSpoofer extends Module {
         }
 
         // Default: use current session UUID (auto-fetch)
-        String name = MinecraftClient.getInstance().getSession().getUsername();
+        String name = Minecraft.getInstance().getUser().getName();
         try {
             finalUuid = new String(new java.net.URL("https://api.mojang.com/users/profiles/minecraft/" + name).openStream().readAllBytes()).substring(12, 44);
         } catch (Exception e) {

@@ -5,10 +5,11 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;  // <-- ADD THIS IMPORT
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import smilerryan.ryanware.RyanWare;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
+import meteordevelopment.meteorclient.utils.misc.input.Input;
 
 import java.lang.reflect.Field;
 
@@ -146,7 +147,7 @@ public class Flight extends Module {
         .build()
     );
 
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
 
     private boolean wasJumping = false;
     private boolean isFlying = false;
@@ -173,7 +174,7 @@ public class Flight extends Module {
         slowdownActive = 0;
 
         if (mc.player != null) {
-            mc.player.getAbilities().allowFlying = false;
+            mc.player.getAbilities().mayfly = false;
             mc.player.getAbilities().flying = false;
         }
 
@@ -184,7 +185,7 @@ public class Flight extends Module {
     public void onDeactivate() {
         if (mc.player != null) {
             mc.player.getAbilities().flying = false;
-            mc.player.getAbilities().allowFlying = false;
+            mc.player.getAbilities().mayfly = false;
         }
         toggleNoFall(false);
     }
@@ -193,13 +194,13 @@ public class Flight extends Module {
     private void onTick(TickEvent.Pre event) {
         if (mc.player == null) return;
 
-        boolean isJumping = mc.options.jumpKey.isPressed();
+        boolean isJumping = mc.options.keyJump.isDown();
 
         // Instant takeoff mode
         if (instantTakeoff.get()) {
-            if (!isFlying && isJumping && !mc.player.isOnGround()) {
+            if (!isFlying && isJumping && !mc.player.onGround()) {
                 isFlying = true;
-                mc.player.getAbilities().allowFlying = true;
+                mc.player.getAbilities().mayfly = true;
                 mc.player.getAbilities().flying = true;
             }
         }
@@ -208,7 +209,7 @@ public class Flight extends Module {
         if (!wasJumping && isJumping) {
             if (jumpTimer > 0) {
                 isFlying = !isFlying;
-                mc.player.getAbilities().allowFlying = !isFlying;
+                mc.player.getAbilities().mayfly = !isFlying;
                 mc.player.getAbilities().flying = !isFlying;
                 jumpTimer = 0;
             } else {
@@ -220,34 +221,34 @@ public class Flight extends Module {
         if (jumpTimer > 0) jumpTimer--;
 
         // Reset on ground (vanilla behavior feel)
-        if (mc.player.isOnGround() && isFlying && instantTakeoff.get()) {
+        if (mc.player.onGround() && isFlying && instantTakeoff.get()) {
             isFlying = false;
-            mc.player.getAbilities().allowFlying = false;
+            mc.player.getAbilities().mayfly = false;
             mc.player.getAbilities().flying = false;
         }
 
         // Apply allowFlying every tick
         if (enableEveryTick.get() && isFlying) {
-            mc.player.getAbilities().allowFlying = true;
+            mc.player.getAbilities().mayfly = true;
             mc.player.getAbilities().flying = true;
         }
 
         // Apply flight speed when flying
         if (isFlying && speedEnabled.get()) {
-            mc.player.getAbilities().setFlySpeed((float) (speed.get() * 0.05f));
+            mc.player.getAbilities().setFlyingSpeed((float) (speed.get() * 0.05f));
         }
 
         /*
          * Elytra block safety.
          */
         if (elytraBlockSlowdown.get()
-            && mc.player.isGliding()
-            && mc.world != null) {
+            && mc.player.isFallFlying()
+            && mc.level != null) {
 
             if (isNearSolidBlock()) {
                 double maxSpeed = elytraSlowdownSpeed.get();
 
-                var velocity = mc.player.getVelocity();
+                var velocity = mc.player.getDeltaMovement();
 
                 double horizontalSpeed = Math.sqrt(
                     velocity.x * velocity.x +
@@ -257,7 +258,7 @@ public class Flight extends Module {
                 if (horizontalSpeed > maxSpeed && horizontalSpeed > 0.0) {
                     double multiplier = maxSpeed / horizontalSpeed;
 
-                    mc.player.setVelocity(
+                    mc.player.setDeltaMovement(
                         velocity.x * multiplier,
                         velocity.y,
                         velocity.z * multiplier
@@ -274,11 +275,11 @@ public class Flight extends Module {
         }
 
         // Bypass Vanilla Anti-kick
-        if (isFlying && !mc.player.isOnGround() && bypassAntiKick.get() && mc.player.age % 10 < 2) {
-            mc.player.setVelocity(
-                mc.player.getVelocity().x,
-                mc.player.getVelocity().y + (mc.player.age % 10 == 0 ? -0.04 : 0.04),
-                mc.player.getVelocity().z
+        if (isFlying && !mc.player.onGround() && bypassAntiKick.get() && mc.player.tickCount % 10 < 2) {
+            mc.player.setDeltaMovement(
+                mc.player.getDeltaMovement().x,
+                mc.player.getDeltaMovement().y + (mc.player.tickCount % 10 == 0 ? -0.04 : 0.04),
+                mc.player.getDeltaMovement().z
             );
         }
 
@@ -286,7 +287,7 @@ public class Flight extends Module {
         if (antiSlowdown.get() && isFlying) {
             if (slowdownActive > 0) {
                 // mc.player.setVelocity(0, mc.player.getVelocity().y, 0);
-                mc.player.getAbilities().setFlySpeed((float) (slowdownSpeed.get() * 0.05f));
+                mc.player.getAbilities().setFlyingSpeed((float) (slowdownSpeed.get() * 0.05f));
                 slowdownActive--;
             } else {
                 slowdownTick++;
@@ -313,15 +314,15 @@ public class Flight extends Module {
     }
 
     private boolean isNearSolidBlock() {
-        var pos = mc.player.getBlockPos();
+        var pos = mc.player.blockPosition();
 
         for (int dx = -1; dx <= 1; dx++) {
             for (int dy = -1; dy <= 1; dy++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     if (dx == 0 && dy == 0 && dz == 0) continue;
 
-                    BlockPos checkPos = pos.add(dx, dy, dz);
-                    if (mc.world.getBlockState(checkPos).isSolidBlock(mc.world, checkPos)) {
+                    BlockPos checkPos = pos.offset(dx, dy, dz);
+                    if (mc.level.getBlockState(checkPos).isRedstoneConductor(mc.level, checkPos)) {
                         return true;
                     }
                 }
@@ -343,21 +344,21 @@ public class Flight extends Module {
         double speedValue = boatFlySpeed.get();
 
         // Instantly rotate the boat to match the player's yaw.
-        vehicle.setYaw(mc.player.getYaw());
+        vehicle.setYRot(mc.player.getYRot());
 
         // W/S controls forward and backward movement.
         double forward = 0.0;
 
-        if (mc.options.forwardKey.isPressed()) {
+        if (mc.options.keyUp.isDown()) {
             forward += 1.0;
         }
 
-        if (mc.options.backKey.isPressed()) {
+        if (mc.options.keyDown.isDown()) {
             forward -= 1.0;
         }
 
         // Use player's current yaw.
-        double yaw = Math.toRadians(mc.player.getYaw());
+        double yaw = Math.toRadians(mc.player.getYRot());
 
         double moveX = -Math.sin(yaw) * forward;
         double moveZ = Math.cos(yaw) * forward;
@@ -379,12 +380,12 @@ public class Flight extends Module {
          */
         double vertical = 0.0;
 
-        if (mc.options.jumpKey.isPressed()) {
+        if (mc.options.keyJump.isDown()) {
             vertical = 1.0;
         } else if (isControlDown()) {
             vertical = -1.0;
         } else if (boatLookVertical.get()) {
-            float pitch = mc.player.getPitch();
+            float pitch = mc.player.getXRot();
 
             /*
              * Minecraft pitch:
@@ -412,7 +413,7 @@ public class Flight extends Module {
          * Y is proportional to looking angle when
          * Look Vertical is enabled.
          */
-        vehicle.setVelocity(
+        vehicle.setDeltaMovement(
             moveX * speedValue,
             vertical * speedValue,
             moveZ * speedValue
@@ -420,32 +421,6 @@ public class Flight extends Module {
     }
 
     private boolean isControlDown() {
-        try {
-            /*
-             * Find the long GLFW window handle without relying
-             * on version-specific Window accessor methods.
-             */
-            Object window = mc.getWindow();
-
-            for (Field field : window.getClass().getDeclaredFields()) {
-                if (field.getType() == long.class) {
-                    field.setAccessible(true);
-
-                    long value = field.getLong(window);
-
-                    if (value != 0L) {
-                        boolean left = GLFW.glfwGetKey(value, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS;
-                        boolean right = GLFW.glfwGetKey(value, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
-
-                        if (left || right) {
-                            return true;
-                        }
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-        }
-
-        return false;
+        return Input.isKeyPressed(InputConstants.KEY_LCONTROL) || Input.isKeyPressed(InputConstants.KEY_RCONTROL);
     }
 }

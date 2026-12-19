@@ -5,9 +5,9 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import smilerryan.ryanware.RyanWare;
 
 public class NearbyPlayerIndicators extends Module {
@@ -84,24 +84,24 @@ public class NearbyPlayerIndicators extends Module {
 
     @EventHandler
     private void onRender2D(Render2DEvent event) {
-        if (mc.player == null || mc.world == null || mc.options == null) return;
+        if (mc.player == null || mc.level == null || mc.options == null) return;
 
-        int width = mc.getWindow().getScaledWidth();
-        int height = mc.getWindow().getScaledHeight();
+        int width = mc.getWindow().getGuiScaledWidth();
+        int height = mc.getWindow().getGuiScaledHeight();
 
         float tickDelta = event.tickDelta;
 
-        double px = MathHelper.lerp(tickDelta, mc.player.lastX, mc.player.getX());
-        double py = MathHelper.lerp(tickDelta, mc.player.lastY, mc.player.getY())
+        double px = Mth.lerp(tickDelta, mc.player.xo, mc.player.getX());
+        double py = Mth.lerp(tickDelta, mc.player.yo, mc.player.getY())
             + mc.player.getEyeHeight(mc.player.getPose());
-        double pz = MathHelper.lerp(tickDelta, mc.player.lastZ, mc.player.getZ());
+        double pz = Mth.lerp(tickDelta, mc.player.zo, mc.player.getZ());
 
-        Vec3d eye = new Vec3d(px, py, pz);
+        Vec3 eye = new Vec3(px, py, pz);
 
-        float yaw = mc.player.getYaw(tickDelta);
-        float pitch = mc.player.getPitch(tickDelta);
+        float yaw = mc.player.getYRot(tickDelta);
+        float pitch = mc.player.getXRot(tickDelta);
 
-        double fov = Math.toRadians(mc.options.getFov().getValue());
+        double fov = Math.toRadians(mc.options.fov().get());
         double aspect = (double) width / Math.max(1, height);
         double verticalFov = 2.0 * Math.atan(Math.tan(fov / 2.0) / aspect);
 
@@ -112,16 +112,16 @@ public class NearbyPlayerIndicators extends Module {
         // right, bottom-left, bottom, bottom-right.
         int[] counts = new int[8];
 
-        for (PlayerEntity target : mc.world.getPlayers()) {
+        for (Player target : mc.level.players()) {
             if (target == mc.player) continue;
             if (target.isSpectator() || target.isInvisible()) continue;
 
-            double tx = MathHelper.lerp(tickDelta, target.lastX, target.getX());
-            double ty = MathHelper.lerp(tickDelta, target.lastY, target.getY())
+            double tx = Mth.lerp(tickDelta, target.xo, target.getX());
+            double ty = Mth.lerp(tickDelta, target.yo, target.getY())
                 + target.getEyeHeight(target.getPose());
-            double tz = MathHelper.lerp(tickDelta, target.lastZ, target.getZ());
+            double tz = Mth.lerp(tickDelta, target.zo, target.getZ());
 
-            Vec3d delta = new Vec3d(tx - eye.x, ty - eye.y, tz - eye.z);
+            Vec3 delta = new Vec3(tx - eye.x, ty - eye.y, tz - eye.z);
 
             double horizontalDistance = Math.sqrt(
                 delta.x * delta.x + delta.z * delta.z
@@ -231,8 +231,8 @@ public class NearbyPlayerIndicators extends Module {
                         break;
                 }
 
-                x = MathHelper.clamp(x, margin + size / 2.0f, width - margin - size / 2.0f);
-                y = MathHelper.clamp(y, margin + size / 2.0f, height - margin - size / 2.0f);
+                x = Mth.clamp(x, margin + size / 2.0f, width - margin - size / 2.0f);
+                y = Mth.clamp(y, margin + size / 2.0f, height - margin - size / 2.0f);
 
                 boolean left = position == 0 || position == 3 || position == 5;
                 boolean right = position == 2 || position == 4 || position == 7;
@@ -337,7 +337,7 @@ public class NearbyPlayerIndicators extends Module {
 
     private void drawBlock(Render2DEvent event, int x, int y, int thickness, int color) {
         int half = thickness / 2;
-        event.drawContext.fill(
+        event.graphics.fill(
             x - half,
             y - half,
             x + half + 1,

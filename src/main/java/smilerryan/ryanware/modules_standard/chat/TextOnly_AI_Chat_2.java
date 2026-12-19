@@ -4,7 +4,7 @@ import meteordevelopment.meteorclient.events.game.ReceiveMessageEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import smilerryan.ryanware.RyanWare;
 
 import java.net.URLEncoder;
@@ -64,7 +64,7 @@ public class TextOnly_AI_Chat_2 extends Module {
 
     private final Deque<String> history = new ArrayDeque<>();
 
-    private final MinecraftClient mc = MinecraftClient.getInstance();
+    private final Minecraft mc = Minecraft.getInstance();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public TextOnly_AI_Chat_2() {
@@ -144,7 +144,7 @@ public class TextOnly_AI_Chat_2 extends Module {
             String message = forcedPrefix.get() + line;
 
             mc.execute(() -> {
-                if (mc.getNetworkHandler() != null) {
+                if (mc.getConnection() != null) {
                     smilerryan.ryanware.utils.SendChat.any(message);
                 }
             });
