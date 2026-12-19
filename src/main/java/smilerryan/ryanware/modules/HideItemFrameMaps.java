@@ -87,8 +87,9 @@ public class HideItemFrameMaps extends Module {
         }
 
         if (stack.getItem() == Items.BARRIER) {
-            String stripped = stack.get(DataComponents.CUSTOM_NAME)
-                .getString()
+            Component customName = stack.get(DataComponents.CUSTOM_NAME);
+            if (customName == null) return null;
+            String stripped = customName.getString()
                 .replaceAll("§4", "")
                 .trim();
 
