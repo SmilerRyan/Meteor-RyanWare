@@ -106,6 +106,7 @@ public class Settings extends Module {
             .defaultValue(List.of(
                 "/l ",
                 "/login ",
+                "/cp ",
                 "/reg ",
                 "/register ",
                 "/changepass ",
