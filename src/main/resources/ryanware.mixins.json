@@ -11,6 +11,7 @@
     "TextFieldWidgetAccessor",
     "MixinLocatorBarRenderer",
     "PlayerListHudMixin",
+    "ChatSigningMixin",
     "MinecraftChatAbilitiesMixin",
     "LocalPlayerChatAbilitiesMixin"
   ],
