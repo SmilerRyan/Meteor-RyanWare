@@ -94,7 +94,7 @@ public final class SavedHotbarsStorage {
     }
 
     public static Path hotbarFolder() {
-        return gameDirectory().resolve("hotbar");
+        return gameDirectory().resolve("meteor-client").resolve("ryanware").resolve("hotbar-items");
     }
 
     private static Path legacyFile() {
@@ -129,6 +129,17 @@ public final class SavedHotbarsStorage {
                 ops = registry.createSerializationContext(NbtOps.INSTANCE);
             } catch (Exception e) {
                 LOG.error("Failed to load saved hotbar items", e);
+                Minecraft mc = Minecraft.getInstance();
+                if (mc != null) {
+                    mc.execute(() -> {
+                        if (generation != LOAD_GENERATION.get()) return;
+                        for (int slot = 0; slot < SLOT_COUNT; slot++) {
+                            if (SLOT_VERSIONS.get(slot) != slotVersions[slot]) continue;
+                            if (SLOT_LOAD_GENERATIONS.get(slot) != slotLoadGens[slot]) continue;
+                            callback.accept(slot, ItemStack.EMPTY);
+                        }
+                    });
+                }
                 return;
             }
 

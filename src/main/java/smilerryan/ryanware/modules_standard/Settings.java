@@ -104,7 +104,7 @@ public class Settings extends Module {
     public final Setting<Boolean> s_SaveSavedHotbarItemsSeparately = sg_General.add(
         new BoolSetting.Builder()
             .name("Save Saved Hotbar items Seperately")
-            .description("Saves each saved hotbar item in its own NBT file (1.nbt to 81.nbt) in the hotbar folder instead of hotbar.nbt.")
+            .description("Saves each saved hotbar item in its own NBT file (1.nbt to 81.nbt) in meteor-client/ryanware/hotbar-items instead of hotbar.nbt.")
             .defaultValue(false)
             .build()
     );

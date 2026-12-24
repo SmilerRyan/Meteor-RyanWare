@@ -20,17 +20,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import smilerryan.ryanware.modules_standard.Settings;
+import smilerryan.ryanware.utils.SavedHotbarLoadingAccess;
 import smilerryan.ryanware.utils.SavedHotbarsStorage;
 
 import java.lang.ref.WeakReference;
 import java.util.Set;
 
 @Mixin(CreativeModeInventoryScreen.class)
-public abstract class SavedHotbarSelectTabMixin extends AbstractContainerScreen<CreativeModeInventoryScreen.ItemPickerMenu> {
+public abstract class SavedHotbarSelectTabMixin extends AbstractContainerScreen<CreativeModeInventoryScreen.ItemPickerMenu> implements SavedHotbarLoadingAccess {
     @Shadow private static CreativeModeTab selectedTab;
     @Shadow private static SimpleContainer CONTAINER;
     @Shadow private float scrollOffs;
     @Unique private static WeakReference<SavedHotbarSelectTabMixin> ryanware$activeScreen = new WeakReference<>(null);
+    @Unique private final boolean[] ryanware$loadingSlots = new boolean[SavedHotbarsStorage.SLOT_COUNT];
 
     public SavedHotbarSelectTabMixin(CreativeModeInventoryScreen.ItemPickerMenu abstractContainerMenu, Inventory inventory, Component component) {
         super(abstractContainerMenu, inventory, component);
@@ -65,8 +67,14 @@ public abstract class SavedHotbarSelectTabMixin extends AbstractContainerScreen<
                 }
                 this.menu.items.addAll(hotbar.load(registryAccess));
             }
+            this.menu.scrollTo(this.scrollOffs);
         }
         ci.cancel();
+    }
+
+    @Override
+    public boolean ryanware$isSavedSlotLoading(int index) {
+        return index >= 0 && index < ryanware$loadingSlots.length && ryanware$loadingSlots[index];
     }
 
     @Unique
@@ -106,7 +114,8 @@ public abstract class SavedHotbarSelectTabMixin extends AbstractContainerScreen<
 
         this.menu.items.clear();
         for (int i = 0; i < SavedHotbarsStorage.SLOT_COUNT; i++) {
-            this.menu.items.add(ItemStack.EMPTY);
+            ryanware$loadingSlots[i] = true;
+            this.menu.items.add(new ItemStack(Items.BARRIER));
         }
         this.menu.scrollTo(this.scrollOffs);
 
@@ -121,6 +130,9 @@ public abstract class SavedHotbarSelectTabMixin extends AbstractContainerScreen<
     @Unique
     private void ryanware$setSlotItem(int index, ItemStack stack) {
         if (index < 0 || index >= this.menu.items.size()) return;
+        if (index < ryanware$loadingSlots.length) {
+            ryanware$loadingSlots[index] = false;
+        }
         this.menu.items.set(index, stack);
         int scrollPage = Math.max(0, Math.round(4 * this.scrollOffs));
         int row = index / 9 - scrollPage;

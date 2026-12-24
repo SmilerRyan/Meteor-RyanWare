@@ -21,6 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import smilerryan.ryanware.modules_standard.Settings;
+import smilerryan.ryanware.utils.SavedHotbarLoadingAccess;
 import smilerryan.ryanware.utils.SavedHotbarsStorage;
 
 /**
@@ -50,6 +51,10 @@ public abstract class SavedHotbarCreativeScreenMixin {
 
         // Saved hotbar slots are the creative slots 0..44.
         if (slotId >= 0 && slotId < ROW_SIZE * VISIBLE_ROWS && slot != null) {
+            if (this instanceof SavedHotbarLoadingAccess access && access.ryanware$isSavedSlotLoading(itemsIndex(slot))) {
+                ci.cancel();
+                return;
+            }
             handleSavedSlotClick(player, slot, slotId, buttonNum, input, ci);
             return;
         }
