@@ -20,6 +20,7 @@
     "FilePackResourcesOpSecMixin",
     "InventoryAccessor",
     "AbstractContainerScreenAccessor",
+    "HotbarManagerAccessor",
     "SavedHotbarCreativeScreenMixin",
     "SavedHotbarSelectTabMixin"
   ],
