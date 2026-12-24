@@ -21,6 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import smilerryan.ryanware.modules_standard.Settings;
+import smilerryan.ryanware.utils.SavedHotbarsStorage;
 
 /**
  * Makes the saved hotbars tab in the creative inventory work like a chest.
@@ -53,10 +54,6 @@ public abstract class SavedHotbarCreativeScreenMixin {
             return;
         }
 
-        // Shift-click a player hotbar slot: move into the saved hotbars.
-        if (slot != null && slotId >= ROW_SIZE * VISIBLE_ROWS && input == ContainerInput.QUICK_MOVE) {
-            if (quickMoveToSaved(player, slot)) ci.cancel();
-        }
     }
 
     @Unique
@@ -66,16 +63,13 @@ public abstract class SavedHotbarCreativeScreenMixin {
                 pickup(player, slot, slotId, buttonNum);
                 ci.cancel();
             }
-            case QUICK_MOVE -> {
-                quickMoveFromSaved(player, slot, slotId);
-                ci.cancel();
-            }
+            case QUICK_MOVE -> ci.cancel();
             case CLONE -> {
-                ItemStack inSlot = slot.getItem();
-                if (!inSlot.isEmpty()) {
-                    picker().setCarried(inSlot.copyWithCount(inSlot.getMaxStackSize()));
-                } else if (!picker().getCarried().isEmpty()) {
-                    picker().setCarried(ItemStack.EMPTY);
+                if (picker().getCarried().isEmpty()) {
+                    ItemStack inSlot = slot.getItem();
+                    if (!inSlot.isEmpty()) {
+                        picker().setCarried(inSlot.copyWithCount(inSlot.getMaxStackSize()));
+                    }
                 }
                 ci.cancel();
             }
@@ -144,85 +138,6 @@ public abstract class SavedHotbarCreativeScreenMixin {
     }
 
     @Unique
-    private void quickMoveFromSaved(LocalPlayer player, Slot slot, int slotId) {
-        ItemStack stack = slot.getItem().copy();
-        if (stack.isEmpty()) return;
-        Inventory inv = player.getInventory();
-
-        // Merge into the main inventory first, then the hotbar.
-        for (int i = ROW_SIZE; i < inv.getContainerSize() && !stack.isEmpty(); i++) {
-            stack = mergeInto(inv.getItem(i), stack, inv, i);
-        }
-        for (int i = 0; i < ROW_SIZE && !stack.isEmpty(); i++) {
-            stack = mergeInto(inv.getItem(i), stack, inv, i);
-        }
-        for (int i = ROW_SIZE; i < inv.getContainerSize() && !stack.isEmpty(); i++) {
-            if (inv.getItem(i).isEmpty()) {
-                inv.setItem(i, stack);
-                stack = ItemStack.EMPTY;
-            }
-        }
-        for (int i = 0; i < ROW_SIZE && !stack.isEmpty(); i++) {
-            if (inv.getItem(i).isEmpty()) {
-                inv.setItem(i, stack);
-                stack = ItemStack.EMPTY;
-            }
-        }
-
-        setSavedSlot(slot, slotId, stack);
-        player.inventoryMenu.broadcastChanges();
-    }
-
-    @Unique
-    private boolean quickMoveToSaved(LocalPlayer player, Slot slot) {
-        ItemStack stack = slot.getItem().copy();
-        if (stack.isEmpty()) return false;
-
-        // Merge into matching saved stacks first.
-        for (int i = 0; i < SAVED_SLOT_COUNT && !stack.isEmpty(); i++) {
-            ItemStack saved = picker().items.get(i);
-            if (!saved.isEmpty() && ItemStack.isSameItemSameComponents(saved, stack)) {
-                int space = saved.getMaxStackSize() - saved.getCount();
-                if (space > 0) {
-                    int put = Math.min(space, stack.getCount());
-                    ItemStack merged = saved.copy();
-                    merged.grow(put);
-                    setSavedAt(player, i, merged);
-                    stack.shrink(put);
-                }
-            }
-        }
-
-        // Then fill empty saved slots.
-        for (int i = 0; i < SAVED_SLOT_COUNT && !stack.isEmpty(); i++) {
-            if (picker().items.get(i).isEmpty()) {
-                ItemStack placed = stack.copyWithCount(Math.min(stack.getCount(), stack.getMaxStackSize()));
-                setSavedAt(player, i, placed);
-                stack.shrink(placed.getCount());
-            }
-        }
-
-        slot.set(stack);
-        player.inventoryMenu.broadcastChanges();
-        saveHotbars(player);
-        return true;
-    }
-
-    @Unique
-    private ItemStack mergeInto(ItemStack target, ItemStack moving, Inventory inv, int index) {
-        if (target.isEmpty() || !ItemStack.isSameItemSameComponents(target, moving)) return moving;
-        int space = target.getMaxStackSize() - target.getCount();
-        if (space <= 0) return moving;
-        int put = Math.min(space, moving.getCount());
-        ItemStack merged = target.copy();
-        merged.grow(put);
-        inv.setItem(index, merged);
-        ItemStack left = moving.copy();
-        left.shrink(put);
-        return left.isEmpty() ? ItemStack.EMPTY : left;
-    }
-
-    @Unique
     private void swapWithPlayerHotbar(LocalPlayer player, Slot slot, int slotId, int hotbarIndex) {
         if (hotbarIndex < 0 || hotbarIndex >= ROW_SIZE) return;
         Inventory inv = player.getInventory();
@@ -266,16 +181,13 @@ public abstract class SavedHotbarCreativeScreenMixin {
         }
         slot.set(copy.copy());
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null) saveHotbars(player);
-    }
-
-    @Unique
-    private void setSavedAt(Player player, int index, ItemStack stack) {
-        picker().items.set(index, stack.copy());
-        int scrollPage = Math.round(4 * this.scrollOffs);
-        int visible = index - scrollPage * ROW_SIZE;
-        if (visible >= 0 && visible < ROW_SIZE * VISIBLE_ROWS) {
-            picker().getSlot(visible).set(stack.copy());
+        if (player == null) return;
+        if (Settings.saveSavedHotbarItemsSeparately()) {
+            if (index >= 0 && index < SAVED_SLOT_COUNT) {
+                SavedHotbarsStorage.saveItemAsync(index, copy, player.level().registryAccess());
+            }
+        } else {
+            saveHotbars(player);
         }
     }
 
