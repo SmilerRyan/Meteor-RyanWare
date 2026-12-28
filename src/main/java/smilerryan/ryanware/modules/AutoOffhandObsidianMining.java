@@ -35,7 +35,7 @@ public class AutoOffhandObsidianMining extends Module {
 
     public AutoOffhandObsidianMining() {
         super(
-            RyanWare.CATEGORY_EXTRAS,
+            RyanWare.CATEGORY_MOVEMENT_COMBAT,
             RyanWare.modulePrefix_extras + "Auto-Offhand-Obsidian-Mining",
             "Moves any pickaxe to your offhand just before obsidian breaks. It never swaps back."
         );

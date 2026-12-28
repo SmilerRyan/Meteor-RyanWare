@@ -73,7 +73,7 @@ public class AutoHighwayBuilder extends Module {
     private boolean disabledByStuck = false;
 
     public AutoHighwayBuilder() {
-        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "auto-highway-builder",
+        super(RyanWare.CATEGORY_MOVEMENT_COMBAT, RyanWare.modulePrefix_extras + "auto-highway-builder",
             "Auto builds a straight highway with clearing and placement.");
     }
 

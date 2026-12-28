@@ -53,6 +53,7 @@ public class RyanWare extends MeteorAddon {
     public static Category CATEGORY_STANDARD;
     public static Category CATEGORY_CHAT;
     public static Category CATEGORY_VISUALS;
+    public static Category CATEGORY_MOVEMENT_COMBAT;
     public static Category CATEGORY_AI;
 
     private static String resolveModId() {
@@ -110,6 +111,7 @@ public class RyanWare extends MeteorAddon {
         CATEGORY_STANDARD = new Category(catName_standard, () -> iconItem_standard.getDefaultInstance());
         CATEGORY_CHAT = new Category("RyanWare Chat", () -> Items.WRITABLE_BOOK.getDefaultInstance());
         CATEGORY_VISUALS = new Category("RyanWare Visuals", () -> Items.ENDER_EYE.getDefaultInstance());
+        CATEGORY_MOVEMENT_COMBAT = new Category("RyanWare Movement/Combat", () -> Items.IRON_SWORD.getDefaultInstance());
         CATEGORY_AI = new Category("RyanWare AI", () -> Items.EXPERIENCE_BOTTLE.getDefaultInstance());
     }
 
@@ -292,6 +294,7 @@ public class RyanWare extends MeteorAddon {
         Modules.registerCategory(CATEGORY_STANDARD);
         Modules.registerCategory(CATEGORY_CHAT);
         Modules.registerCategory(CATEGORY_VISUALS);
+        Modules.registerCategory(CATEGORY_MOVEMENT_COMBAT);
         Modules.registerCategory(CATEGORY_AI);
     }
 

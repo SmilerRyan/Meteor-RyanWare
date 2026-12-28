@@ -13,7 +13,7 @@ public class CrystalKillAura extends Module {
     private final Minecraft mc = Minecraft.getInstance();
 
     public CrystalKillAura() {
-        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "Crystal-Kill-Aura", "Breaks end crystals as fast as possible.");
+        super(RyanWare.CATEGORY_MOVEMENT_COMBAT, RyanWare.modulePrefix_extras + "Crystal-Kill-Aura", "Breaks end crystals as fast as possible.");
     }
 
     @EventHandler

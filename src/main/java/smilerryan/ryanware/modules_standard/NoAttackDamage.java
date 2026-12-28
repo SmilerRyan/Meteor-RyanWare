@@ -32,7 +32,7 @@ public class NoAttackDamage extends Module {
         .build());
 
     public NoAttackDamage() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "No-Attack-Damage", "Prevents dealing damage to others.");
+        super(RyanWare.CATEGORY_MOVEMENT_COMBAT, RyanWare.modulePrefix_standard + "No-Attack-Damage", "Prevents dealing damage to others.");
     }
 
     @EventHandler

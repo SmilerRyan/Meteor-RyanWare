@@ -63,7 +63,7 @@ public class Scaffold extends Module {
 
     public Scaffold() {
         super(
-            RyanWare.CATEGORY_EXTRAS,
+            RyanWare.CATEGORY_MOVEMENT_COMBAT,
             RyanWare.modulePrefix_extras + "Scaffold",
             "Places blocks below or above the player."
         );

@@ -34,7 +34,7 @@ public class AutoWalkHome extends Module {
 
     public AutoWalkHome() {
         super(
-            RyanWare.CATEGORY_EXTRAS,
+            RyanWare.CATEGORY_MOVEMENT_COMBAT,
             RyanWare.modulePrefix_extras + "Auto-Walk-Home",
             "Walks to a position when no players are in render distance."
         );

@@ -14,7 +14,7 @@ public class ElytraCreativeFly extends Module {
 
     public ElytraCreativeFly() {
         super(
-            RyanWare.CATEGORY_EXTRAS,
+            RyanWare.CATEGORY_MOVEMENT_COMBAT,
             RyanWare.modulePrefix_extras + "Elytra-Creative-Fly",
             "Allows creative-style flight while using an elytra. Works well on (1.21.1)."
         );

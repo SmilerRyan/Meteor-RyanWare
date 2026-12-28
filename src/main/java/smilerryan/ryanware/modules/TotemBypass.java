@@ -14,7 +14,7 @@ public class TotemBypass extends Module {
     private final Minecraft mc = Minecraft.getInstance();
 
     public TotemBypass() {
-        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "Totem-Bypass", "Tricks the server into thinking you aren't going to die.");
+        super(RyanWare.CATEGORY_MOVEMENT_COMBAT, RyanWare.modulePrefix_extras + "Totem-Bypass", "Tricks the server into thinking you aren't going to die.");
     }
 
     @EventHandler

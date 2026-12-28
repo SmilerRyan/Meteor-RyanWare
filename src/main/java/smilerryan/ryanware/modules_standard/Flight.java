@@ -175,7 +175,7 @@ public class Flight extends Module {
     private int slowdownActive = 0;
 
     public Flight() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Flight", "Toggle flying with double jump, like creative mode.");
+        super(RyanWare.CATEGORY_MOVEMENT_COMBAT, RyanWare.modulePrefix_standard + "Flight", "Toggle flying with double jump, like creative mode.");
     }
 
     @Override

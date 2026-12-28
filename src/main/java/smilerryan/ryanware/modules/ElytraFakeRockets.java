@@ -47,7 +47,7 @@ public class ElytraFakeRockets extends Module {
     private boolean wasJumpPressed = false;
 
     public ElytraFakeRockets() {
-        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "Elytra-Fake-Rockets", "Simulates Elytra rocket boosting without actual rockets.");
+        super(RyanWare.CATEGORY_MOVEMENT_COMBAT, RyanWare.modulePrefix_extras + "Elytra-Fake-Rockets", "Simulates Elytra rocket boosting without actual rockets.");
     }
 
     @EventHandler

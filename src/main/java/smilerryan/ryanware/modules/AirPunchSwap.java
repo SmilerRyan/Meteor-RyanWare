@@ -38,7 +38,7 @@ public class AirPunchSwap extends Module {
 
     public AirPunchSwap() {
         super(
-            RyanWare.CATEGORY_EXTRAS,
+            RyanWare.CATEGORY_MOVEMENT_COMBAT,
             RyanWare.modulePrefix_extras + "Air-Punch-Swap",
             "Temporarily swaps slots for attribute/lunge swapping."
         );

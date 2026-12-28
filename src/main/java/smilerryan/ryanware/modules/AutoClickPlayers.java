@@ -81,7 +81,7 @@ public class AutoClickPlayers extends Module {
     private int nextDelay = 0;
 
     public AutoClickPlayers() {
-        super(RyanWare.CATEGORY_EXTRAS,
+        super(            RyanWare.CATEGORY_MOVEMENT_COMBAT,
             RyanWare.modulePrefix_extras + "Auto-Click-Players",
             "Automatically clicks on players you are looking at.");
     }

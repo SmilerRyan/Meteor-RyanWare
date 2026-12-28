@@ -67,7 +67,7 @@ public class AntiTouch extends Module {
     private final Random random = new Random();
 
     public AntiTouch() {
-        super(RyanWare.CATEGORY_EXTRAS,
+        super(RyanWare.CATEGORY_MOVEMENT_COMBAT,
             RyanWare.modulePrefix_extras + "Anti-Touch",
             "Automatically moves away from players or mobs looking at you.");
     }

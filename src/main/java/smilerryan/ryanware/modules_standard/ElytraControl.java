@@ -183,7 +183,7 @@ public class ElytraControl extends Module {
     private String lastDebugState = "";
 
     public ElytraControl() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Elytra-Control",
+        super(RyanWare.CATEGORY_MOVEMENT_COMBAT, RyanWare.modulePrefix_standard + "Elytra-Control",
             "Meteor-style elytra control: your keys drive the flight vector, with the Hazey speed bypass.");
     }
 

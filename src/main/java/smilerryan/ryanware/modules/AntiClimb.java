@@ -9,7 +9,7 @@ public class AntiClimb extends Module {
 
     public AntiClimb() {
         super(
-            RyanWare.CATEGORY_EXTRAS,
+            RyanWare.CATEGORY_MOVEMENT_COMBAT,
             RyanWare.modulePrefix_extras + "Anti-Climb",
             "Prevents jumping or spider climbing against walls."
         );
