@@ -87,7 +87,7 @@ public class PlayerTracers extends Module {
 
     public PlayerTracers() {
         super(
-            RyanWare.CATEGORY_STANDARD,
+            RyanWare.CATEGORY_VISUALS,
             RyanWare.modulePrefix_standard + "Player-Tracers",
             "Draws stable tracers to real players."
         );

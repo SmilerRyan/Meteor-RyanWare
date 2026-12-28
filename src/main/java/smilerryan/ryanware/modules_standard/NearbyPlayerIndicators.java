@@ -76,7 +76,7 @@ public class NearbyPlayerIndicators extends Module {
 
     public NearbyPlayerIndicators() {
         super(
-            RyanWare.CATEGORY_STANDARD,
+            RyanWare.CATEGORY_VISUALS,
             RyanWare.modulePrefix_standard + "Nearby-Player-Indicators",
             "Shows arrows toward players outside your view."
         );

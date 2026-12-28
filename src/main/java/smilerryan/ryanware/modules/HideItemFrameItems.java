@@ -65,7 +65,7 @@ public class HideItemFrameItems extends Module {
     private final Minecraft mc = Minecraft.getInstance();
 
     public HideItemFrameItems() {
-        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "Hide-Item-Frame-Items", "Prevents rendering of items in item frames.");
+        super(RyanWare.CATEGORY_VISUALS, RyanWare.modulePrefix_extras + "Hide-Item-Frame-Items", "Prevents rendering of items in item frames.");
     }
 
     @EventHandler

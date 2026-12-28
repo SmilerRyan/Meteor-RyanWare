@@ -23,7 +23,7 @@ public class HideItemFrameMaps extends Module {
 
     public HideItemFrameMaps() {
         super(
-            RyanWare.CATEGORY_EXTRAS,
+            RyanWare.CATEGORY_VISUALS,
             RyanWare.modulePrefix_extras + "Hide-Item-Frame-Maps",
             "Hides maps from item frames until you choose to unblock them."
         );

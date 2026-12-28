@@ -89,7 +89,7 @@ public class NewChunks extends Module {
     }
 
     public NewChunks() {
-        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "New-Chunks", "Highlights new and old chunks.");
+        super(RyanWare.CATEGORY_VISUALS, RyanWare.modulePrefix_extras + "New-Chunks", "Highlights new and old chunks.");
     }
 
     @Override

@@ -14,7 +14,7 @@ import java.util.List;
 public class f3_number_hider extends Module {
 
     public f3_number_hider() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "F3-Number-Hider", "Hide coordinates in F3 menu replacing them with custom string or pattern.");
+        super(RyanWare.CATEGORY_VISUALS, RyanWare.modulePrefix_standard + "F3-Number-Hider", "Hide coordinates in F3 menu replacing them with custom string or pattern.");
     }
 
     public static f3_number_hider INSTANCE;

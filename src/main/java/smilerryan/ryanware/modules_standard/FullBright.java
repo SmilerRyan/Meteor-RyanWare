@@ -10,7 +10,7 @@ import smilerryan.ryanware.RyanWare;
 public class FullBright extends Module {
 
     public FullBright() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "FullBright", "Night vision based fullbright.");
+        super(RyanWare.CATEGORY_VISUALS, RyanWare.modulePrefix_standard + "FullBright", "Night vision based fullbright.");
     }
 
     @Override
