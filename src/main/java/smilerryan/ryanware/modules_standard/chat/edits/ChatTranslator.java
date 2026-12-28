@@ -61,7 +61,7 @@ public class ChatTranslator extends Module {
     private final Minecraft mc = Minecraft.getInstance();
 
     public ChatTranslator() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Chat-Translator", "Translates chat messages via Google Translate.");
+        super(RyanWare.CATEGORY_CHAT, RyanWare.modulePrefix_standard + "Chat-Translator", "Translates chat messages via Google Translate.");
     }
 
     @EventHandler

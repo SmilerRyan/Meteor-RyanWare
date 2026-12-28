@@ -62,7 +62,7 @@ public class CommandAura extends Module {
     private final Set<Player> trackedPlayers = new HashSet<>();
 
     public CommandAura() {
-        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "Command-Aura", "Sends commands when players enter or leave chunks.");
+        super(RyanWare.CATEGORY_CHAT, RyanWare.modulePrefix_extras + "Command-Aura", "Sends commands when players enter or leave chunks.");
     }
 
     @EventHandler

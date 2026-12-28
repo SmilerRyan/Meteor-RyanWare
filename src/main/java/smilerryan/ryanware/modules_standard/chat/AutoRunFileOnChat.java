@@ -21,7 +21,7 @@ public class AutoRunFileOnChat extends Module {
     );
 
     public AutoRunFileOnChat() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Auto-Run-File-On-Chat", "Runs commands when chat matches keywords.");
+        super(RyanWare.CATEGORY_CHAT, RyanWare.modulePrefix_standard + "Auto-Run-File-On-Chat", "Runs commands when chat matches keywords.");
     }
 
     @EventHandler

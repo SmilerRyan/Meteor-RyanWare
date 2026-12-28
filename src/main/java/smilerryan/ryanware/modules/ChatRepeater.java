@@ -43,7 +43,7 @@ public class ChatRepeater extends Module {
 
     public ChatRepeater() {
         super(
-            RyanWare.CATEGORY_EXTRAS,
+            RyanWare.CATEGORY_CHAT,
             RyanWare.modulePrefix_extras + "Chat-Repeater",
             "Repeats matching chat messages."
         );

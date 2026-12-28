@@ -70,7 +70,7 @@ public class ChatReplacer extends Module {
     private ExternalProcessManager processManager;
 
     public ChatReplacer() {
-        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_extras + "Chat-Replacer", "Replaces chat with built-in patterns or an external process.");
+        super(RyanWare.CATEGORY_CHAT, RyanWare.modulePrefix_extras + "Chat-Replacer", "Replaces chat with built-in patterns or an external process.");
     }
 
     @Override

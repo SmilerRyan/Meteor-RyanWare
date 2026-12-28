@@ -45,7 +45,7 @@ public class ErmActuallyCorrector extends Module {
 
     public ErmActuallyCorrector() {
         super(
-            RyanWare.CATEGORY_EXTRAS,
+            RyanWare.CATEGORY_CHAT,
             RyanWare.modulePrefix_extras + "Erm-Actually-Corrector",
             "Corrects bad English in chat using the LanguageTool.org API."
         );

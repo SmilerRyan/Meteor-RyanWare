@@ -49,7 +49,7 @@ public class ChatSpeaker extends Module {
 
     public ChatSpeaker() {
         super(
-            RyanWare.CATEGORY_EXTRAS,
+            RyanWare.CATEGORY_CHAT,
             RyanWare.modulePrefix_extras + "Chat-Speaker",
             "Uses Minecraft narrator for selected chat messages."
         );

@@ -60,7 +60,7 @@ public class DiscordChatLogger extends Module {
     /* ================= MODULE ================= */
 
     public DiscordChatLogger() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Discord-Chat-Logger",
+        super(RyanWare.CATEGORY_CHAT, RyanWare.modulePrefix_standard + "Discord-Chat-Logger",
                 "Forwards chat to Discord webhook.");
     }
 

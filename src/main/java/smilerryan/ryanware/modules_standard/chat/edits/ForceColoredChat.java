@@ -14,7 +14,7 @@ public class ForceColoredChat extends Module {
     private final Pattern colorCodePattern = Pattern.compile("&([0-9a-fk-or])", Pattern.CASE_INSENSITIVE);
 
     public ForceColoredChat() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Force-Colored-Chat", "Replaces & color codes with § color codes in received messages everywhere.");
+        super(RyanWare.CATEGORY_CHAT, RyanWare.modulePrefix_standard + "Force-Colored-Chat", "Replaces & color codes with § color codes in received messages everywhere.");
     }
 
     @EventHandler

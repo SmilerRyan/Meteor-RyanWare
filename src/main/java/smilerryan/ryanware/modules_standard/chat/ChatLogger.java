@@ -40,7 +40,7 @@ public class ChatLogger extends Module {
 
     public ChatLogger() {
         super(
-            RyanWare.CATEGORY_STANDARD,
+            RyanWare.CATEGORY_CHAT,
             RyanWare.modulePrefix_standard + "Chat-Logger",
             "Logs incoming and outgoing chat with session support."
         );

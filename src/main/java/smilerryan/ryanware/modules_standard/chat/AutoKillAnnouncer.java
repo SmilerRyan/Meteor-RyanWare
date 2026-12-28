@@ -52,7 +52,7 @@ public class AutoKillAnnouncer extends Module {
 
     public AutoKillAnnouncer() {
         super(
-            RyanWare.CATEGORY_STANDARD,
+            RyanWare.CATEGORY_CHAT,
             RyanWare.modulePrefix_standard + "Auto-Kill-Announcer",
             "Automatically announces when you kill players or mobs."
         );
