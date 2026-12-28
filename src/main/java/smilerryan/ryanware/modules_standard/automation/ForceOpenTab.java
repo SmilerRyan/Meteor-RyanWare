@@ -8,7 +8,7 @@ import smilerryan.ryanware.RyanWare;
 public class ForceOpenTab extends Module {
 
     public ForceOpenTab() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Force-Open-Tab", "Forces the tab list to stay open.");
+        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_standard + "Force-Open-Tab", "Forces the tab list to stay open.");
     }
 
     @Override

@@ -57,7 +57,7 @@ public class Radio extends Module {
     private PlaybackMode lastMode = null;
 
     public Radio() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Radio", "An in-game music streamer for radio.");
+        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_standard + "Radio", "An in-game music streamer for radio.");
     }
 
     @Override

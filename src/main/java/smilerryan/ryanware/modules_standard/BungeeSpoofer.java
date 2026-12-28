@@ -56,7 +56,7 @@ public class BungeeSpoofer extends Module {
 
     public BungeeSpoofer() {
         super(
-            RyanWare.CATEGORY_STANDARD,
+            RyanWare.CATEGORY_EXTRAS,
             RyanWare.modulePrefix_standard + "Bungee-Spoofer",
             "Spoofs BungeeCord handshake with UUID + IP."
         );

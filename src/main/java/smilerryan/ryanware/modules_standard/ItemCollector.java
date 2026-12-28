@@ -51,7 +51,7 @@ public class ItemCollector extends Module {
 
     public ItemCollector() {
         super(
-            RyanWare.CATEGORY_STANDARD,
+            RyanWare.CATEGORY_EXTRAS,
             RyanWare.modulePrefix_standard + "Item-Collector",
             "Saves new dropped item entities as NBT files in meteor-client/ryanware/collected-items."
         );

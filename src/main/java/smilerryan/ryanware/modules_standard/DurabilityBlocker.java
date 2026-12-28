@@ -32,7 +32,7 @@ public class DurabilityBlocker extends Module {
         .build());
 
     public DurabilityBlocker() {
-        super(RyanWare.CATEGORY_STANDARD,
+        super(            RyanWare.CATEGORY_EXTRAS,
             RyanWare.modulePrefix_standard + "Durability-Blocker",
             "Prevents low durability tool usage (no packets, no mixins).");
     }

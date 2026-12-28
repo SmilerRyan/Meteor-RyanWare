@@ -38,7 +38,7 @@ public class CoordNotifier extends Module {
     );
 
     public CoordNotifier() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Coord-Notifier", "Notifies a player when you get teleported and hides coord leak messages.");
+        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_standard + "Coord-Notifier", "Notifies a player when you get teleported and hides coord leak messages.");
     }
 
     @EventHandler

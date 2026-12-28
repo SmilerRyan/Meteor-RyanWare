@@ -34,7 +34,7 @@ public class AutoWalkForwards extends Module {
     );
 
     public AutoWalkForwards() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Auto-Walk-Forwards", "Automatically presses forwardKey for you.");
+        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_standard + "Auto-Walk-Forwards", "Automatically presses forwardKey for you.");
     }
 
     @Override

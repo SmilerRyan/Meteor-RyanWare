@@ -32,7 +32,7 @@ public class TabLogger extends Module {
     private Set<PlayerSnapshot> lastSnapshots = new HashSet<>();
 
     public TabLogger() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Tab-Logger", "Logs the tab list to text file.");
+        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_standard + "Tab-Logger", "Logs the tab list to text file.");
     }
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();

@@ -63,7 +63,7 @@ public class OllamaAnnoyer extends Module {
 
     public OllamaAnnoyer() {
         super(
-            RyanWare.CATEGORY_AI,
+            RyanWare.CATEGORY_CHAT,
             RyanWare.modulePrefix_standard + "AI-Annoyer",
             "Prompts Ollama AI to respond for every chat message."
         );

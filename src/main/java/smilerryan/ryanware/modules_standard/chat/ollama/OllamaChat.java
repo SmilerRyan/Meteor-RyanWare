@@ -106,7 +106,7 @@ public class OllamaChat extends Module {
     private static final int MAX_MESSAGES = 100;
 
     public OllamaChat() {
-        super(RyanWare.CATEGORY_AI, RyanWare.modulePrefix_standard + "AI-Chat", "Uses AI to answer in-game questions based on recent chat.");
+        super(RyanWare.CATEGORY_CHAT, RyanWare.modulePrefix_standard + "AI-Chat", "Uses AI to answer in-game questions based on recent chat.");
     }
 
     @Override

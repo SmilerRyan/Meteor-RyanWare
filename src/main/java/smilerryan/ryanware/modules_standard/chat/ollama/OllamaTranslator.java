@@ -50,7 +50,7 @@ public class OllamaTranslator extends Module {
 
     public OllamaTranslator() {
         super(
-            RyanWare.CATEGORY_AI,
+            RyanWare.CATEGORY_CHAT,
             RyanWare.modulePrefix_standard + "AI-Translator",
             "Sends outgoing chat messages through AI and posts the model output directly."
         );

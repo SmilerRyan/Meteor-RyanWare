@@ -92,7 +92,7 @@ public class AutoOBSReplays extends Module {
     private boolean wasAlive = true;
 
     public AutoOBSReplays() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Auto-OBS-Replays", "Saves OBS replay on kills, deaths, or chat keywords.");
+        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_standard + "Auto-OBS-Replays", "Saves OBS replay on kills, deaths, or chat keywords.");
     }
 
     @Override

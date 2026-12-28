@@ -83,7 +83,7 @@ public class DeathCoords extends Module {
     private boolean leaking = false;
 
     public DeathCoords() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Death-Coords", "Sends coordinates on death.");
+        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_standard + "Death-Coords", "Sends coordinates on death.");
     }
 
     @EventHandler

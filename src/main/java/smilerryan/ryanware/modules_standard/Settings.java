@@ -11,7 +11,7 @@ import java.util.List;
 public class Settings extends Module {
 
     public Settings() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Settings", "Settings");
+        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_standard + "Settings", "Settings");
     }
 
     @Override

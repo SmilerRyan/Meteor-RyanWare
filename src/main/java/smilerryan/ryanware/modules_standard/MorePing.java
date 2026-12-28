@@ -93,7 +93,7 @@ public class MorePing extends Module {
 
     public MorePing() {
         super(
-            RyanWare.CATEGORY_STANDARD,
+            RyanWare.CATEGORY_EXTRAS,
             RyanWare.modulePrefix_standard + "More-Ping",
             "Add fixed, random, or automatically calculated packet delay."
         );

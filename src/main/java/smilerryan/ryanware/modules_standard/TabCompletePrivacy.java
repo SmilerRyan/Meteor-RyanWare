@@ -45,7 +45,7 @@ public class TabCompletePrivacy extends Module {
 
     public TabCompletePrivacy() {
         super(
-            RyanWare.CATEGORY_STANDARD,
+            RyanWare.CATEGORY_EXTRAS,
             RyanWare.modulePrefix_standard + "Tab-Complete-Privacy",
             "Blocks tab completion packets containing private or dangerous input."
         );

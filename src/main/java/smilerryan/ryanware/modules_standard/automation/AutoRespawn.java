@@ -32,7 +32,7 @@ public class AutoRespawn extends Module {
     private boolean worldActive = false;
 
     public AutoRespawn() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Auto-Respawn", "Automatically requests a respawn if on the death screen and optionally sends chat/commands.");
+        super(RyanWare.CATEGORY_EXTRAS, RyanWare.modulePrefix_standard + "Auto-Respawn", "Automatically requests a respawn if on the death screen and optionally sends chat/commands.");
     }
 
     @EventHandler

@@ -119,7 +119,7 @@ public class OllamaSuggestions extends Module {
 
     public OllamaSuggestions() {
         super(
-            RyanWare.CATEGORY_AI,
+            RyanWare.CATEGORY_CHAT,
             RyanWare.modulePrefix_standard + "AI-Suggestions",
             "Gets AI responses from Minecraft chat input."
         );
