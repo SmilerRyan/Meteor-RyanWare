@@ -40,7 +40,7 @@ public class TextOnly_AI_Chat extends Module {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public TextOnly_AI_Chat() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "TextOnly-AI-Chat", "Uses a Text Only API to answer chat.");
+        super(RyanWare.CATEGORY_AI, RyanWare.modulePrefix_standard + "TextOnly-AI-Chat", "Uses a Text Only API to answer chat.");
     }
 
     @EventHandler

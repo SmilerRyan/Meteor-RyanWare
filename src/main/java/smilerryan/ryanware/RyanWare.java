@@ -51,6 +51,7 @@ public class RyanWare extends MeteorAddon {
     
     public static Category CATEGORY_EXTRAS;
     public static Category CATEGORY_STANDARD;
+    public static Category CATEGORY_AI;
 
     private static String resolveModId() {
         String classResource = RyanWare.class.getName().replace('.', '/') + ".class";
@@ -105,6 +106,7 @@ public class RyanWare extends MeteorAddon {
 
         CATEGORY_EXTRAS = new Category(catName_extras, () -> iconItem_extras.getDefaultInstance());
         CATEGORY_STANDARD = new Category(catName_standard, () -> iconItem_standard.getDefaultInstance());
+        CATEGORY_AI = new Category("RyanWare AI", () -> Items.EXPERIENCE_BOTTLE.getDefaultInstance());
     }
 
     @Override
@@ -284,6 +286,7 @@ public class RyanWare extends MeteorAddon {
     public void onRegisterCategories() {
         Modules.registerCategory(CATEGORY_EXTRAS);
         Modules.registerCategory(CATEGORY_STANDARD);
+        Modules.registerCategory(CATEGORY_AI);
     }
 
     @Override

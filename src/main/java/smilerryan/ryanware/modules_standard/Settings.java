@@ -29,10 +29,79 @@ public class Settings extends Module {
         .build()
     );
 
-    public final Setting<String> s_Ollama_Url = sg_General.add(new StringSetting.Builder()
+    // AI
+    private final SettingGroup sg_AI = settings.createGroup("AI");
+
+    public enum AiProvider {
+        OLLAMA("Ollama"),
+        OPENAI("OpenAI"),
+        LUMO_MAX_ANONYMOUS("Lumo-Max Anonymous"),
+        PLAINTEXT("Plaintext");
+
+        private final String displayName;
+
+        AiProvider(String displayName) {
+            this.displayName = displayName;
+        }
+
+        @Override
+        public String toString() {
+            return displayName;
+        }
+    }
+
+    public final Setting<AiProvider> s_AI_Provider = sg_AI.add(new EnumSetting.Builder<AiProvider>()
+        .name("provider-type")
+        .description("The AI provider to use: Ollama, OpenAI, Lumo-Max Anonymous or Plaintext.")
+        .defaultValue(AiProvider.OLLAMA)
+        .build()
+    );
+
+    public final Setting<String> s_AI_Ollama_Url = sg_AI.add(new StringSetting.Builder()
         .name("ollama-url")
         .description("Base URL of the Ollama server.")
         .defaultValue("http://localhost:11434")
+        .visible(() -> s_AI_Provider.get() == AiProvider.OLLAMA)
+        .build()
+    );
+
+    public final Setting<String> s_AI_Ollama_ApiKey = sg_AI.add(new StringSetting.Builder()
+        .name("ollama-api-key")
+        .description("Optional API key for Ollama, sent as a Bearer token. Leave empty for no key.")
+        .defaultValue("")
+        .visible(() -> s_AI_Provider.get() == AiProvider.OLLAMA)
+        .build()
+    );
+
+    public final Setting<String> s_AI_OpenAI_Url = sg_AI.add(new StringSetting.Builder()
+        .name("openai-url")
+        .description("Base URL of the OpenAI-compatible server. The request goes to /v1/chat/completions below this URL.")
+        .defaultValue("https://api.openai.com/v1")
+        .visible(() -> s_AI_Provider.get() == AiProvider.OPENAI)
+        .build()
+    );
+
+    public final Setting<String> s_AI_OpenAI_ApiKey = sg_AI.add(new StringSetting.Builder()
+        .name("openai-api-key")
+        .description("Optional API key for OpenAI, sent as a Bearer token. Leave empty for no key.")
+        .defaultValue("")
+        .visible(() -> s_AI_Provider.get() == AiProvider.OPENAI)
+        .build()
+    );
+
+    public final Setting<String> s_AI_Plaintext_Url = sg_AI.add(new StringSetting.Builder()
+        .name("plaintext-url")
+        .description("URL of the plaintext endpoint.")
+        .defaultValue("http://localhost:8080")
+        .visible(() -> s_AI_Provider.get() == AiProvider.PLAINTEXT)
+        .build()
+    );
+
+    public final Setting<String> s_AI_Plaintext_ApiKey = sg_AI.add(new StringSetting.Builder()
+        .name("plaintext-api-key")
+        .description("Optional API key for Plaintext, sent as a Bearer token. Leave empty for no key.")
+        .defaultValue("")
+        .visible(() -> s_AI_Provider.get() == AiProvider.PLAINTEXT)
         .build()
     );
 

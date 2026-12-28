@@ -37,7 +37,7 @@ public class OllamaSuggestions extends Module {
     private final Setting<Integer> debounce = sgGeneral.add(
         new IntSetting.Builder()
             .name("debounce")
-            .description("Time to wait after typing before sending to Ollama.")
+            .description("Time to wait after typing before sending to AI.")
             .defaultValue(250)
             .min(0)
             .sliderMax(2000)
@@ -61,10 +61,17 @@ public class OllamaSuggestions extends Module {
             .build()
     );
 
+    private final Setting<Boolean> responseOnly = sgGeneral.add(new BoolSetting.Builder()
+        .name("response-only")
+        .description("Show only the AI response in chat, without the prompt or status indicators.")
+        .defaultValue(false)
+        .build()
+    );
+
     private final Setting<String> prompt = sgPrompt.add(new StringSetting.Builder()
         .name("prompt")
-        .description("Prompt sent to Ollama. Use {history_X} for X previous chat messages (e.g. {history_1}, {history_100}) and {input} for the chat message. Leave input empty for instant answers.")
-        .defaultValue("{history_100}\n{input}")
+        .description("Prompt sent to AI. Use {history_X} for X previous chat messages (e.g. {history_1}, {history_100}), {username} for the current player name and {input} for the chat message. Leave input empty for instant answers.")
+        .defaultValue("This is a minecraft chat log\nCurrent player name: {username}\n\n{history_10}\n\nExplain purely what options there are to say back with as little words as possible.\nUse the following as a hint if filled in: {input}")
         .build()
     );
 
@@ -92,7 +99,7 @@ public class OllamaSuggestions extends Module {
     private volatile int requestId = 0;
 
     /**
-     * Actual active Ollama HTTP request.
+     * Actual active AI HTTP request.
      */
     private volatile Ollama.Request activeRequest = null;
 
@@ -112,9 +119,9 @@ public class OllamaSuggestions extends Module {
 
     public OllamaSuggestions() {
         super(
-            RyanWare.CATEGORY_STANDARD,
-            RyanWare.modulePrefix_standard + "Ollama-Suggestions",
-            "Gets Ollama responses from Minecraft chat input."
+            RyanWare.CATEGORY_AI,
+            RyanWare.modulePrefix_standard + "AI-Suggestions",
+            "Gets AI responses from Minecraft chat input."
         );
     }
 
@@ -280,7 +287,7 @@ public class OllamaSuggestions extends Module {
             instantDebounceUntil = 0;
 
             /*
-             * Empty input doesn't need an Ollama request.
+             * Empty input doesn't need an AI request.
              */
             if (input.isBlank()) {
                 debounceUntil = 0;
@@ -408,11 +415,15 @@ public class OllamaSuggestions extends Module {
         String history =
             buildHistoryString(promptTemplate);
 
+        String username = mc.player != null
+            ? mc.player.getName().getString()
+            : (mc.getUser() != null ? mc.getUser().getName() : "");
+
         String fullPrompt =
             replaceHistoryPlaceholder(
                 promptTemplate,
                 history
-            ).replace("{input}", input);
+            ).replace("{username}", username).replace("{input}", input);
 
         /*
          * Show exactly what is being sent.
@@ -429,11 +440,7 @@ public class OllamaSuggestions extends Module {
             try {
 
                 String result = Ollama.queryOllama(
-                    Modules.get()
-                        .get(Settings.class)
-                        .s_Ollama_Url
-                        .get(),
-
+                    "",
                     model.get(),
                     fullPrompt,
                     this,
@@ -465,7 +472,7 @@ public class OllamaSuggestions extends Module {
                 }
 
                 response =
-                    "Ollama error: "
+                    "AI error: "
                     + e.getClass().getSimpleName()
                     + ": "
                     + e.getMessage();
@@ -481,7 +488,7 @@ public class OllamaSuggestions extends Module {
                 }
             }
 
-        }, "Ollama-Suggestions-Worker");
+        }, "AI-Suggestions-Worker");
 
         thread.setDaemon(true);
         thread.start();
@@ -509,6 +516,19 @@ public class OllamaSuggestions extends Module {
 
         int x = 5;
         int y = 5;
+
+        if (responseOnly.get()) {
+            if (response.isEmpty()) {
+                return;
+            }
+
+            for (String line : response.replace("\r\n", "\n").split("\n")) {
+                event.graphics.text(mc.font, line, x, y, 0xFFFFFFFF);
+                y += mc.font.lineHeight + 2;
+            }
+
+            return;
+        }
 
         /*
          * Instant Answer Status Indicator.

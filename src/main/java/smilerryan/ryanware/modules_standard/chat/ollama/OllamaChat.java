@@ -106,7 +106,7 @@ public class OllamaChat extends Module {
     private static final int MAX_MESSAGES = 100;
 
     public OllamaChat() {
-        super(RyanWare.CATEGORY_STANDARD, RyanWare.modulePrefix_standard + "Ollama-Chat", "Uses Ollama to answer in-game questions based on recent chat.");
+        super(RyanWare.CATEGORY_AI, RyanWare.modulePrefix_standard + "AI-Chat", "Uses AI to answer in-game questions based on recent chat.");
     }
 
     @Override
@@ -149,7 +149,7 @@ public class OllamaChat extends Module {
             .replace("{send_prefix}", directSendPrefix.get());
 
             // Query Ollama
-            String reply = Ollama.queryOllama(Modules.get().get(Settings.class).s_Ollama_Url.get(), model.get(), fullPrompt, this);
+            String reply = Ollama.queryOllama("", model.get(), fullPrompt, this);
 
             // Skip If response contains any ignore keywords
             if (reply == null) return;

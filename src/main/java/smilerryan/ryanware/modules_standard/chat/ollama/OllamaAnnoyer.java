@@ -63,8 +63,8 @@ public class OllamaAnnoyer extends Module {
 
     public OllamaAnnoyer() {
         super(
-            RyanWare.CATEGORY_STANDARD,
-            RyanWare.modulePrefix_standard + "Ollama-Annoyer",
+            RyanWare.CATEGORY_AI,
+            RyanWare.modulePrefix_standard + "AI-Annoyer",
             "Prompts Ollama AI to respond for every chat message."
         );
     }
@@ -94,11 +94,11 @@ public class OllamaAnnoyer extends Module {
 
         // Run Ollama query on a separate thread to avoid lag
         new Thread(() -> {
-            String response = Ollama.queryOllama(Modules.get().get(Settings.class).s_Ollama_Url.get(), model.get(), promptTemplate.get().replace("{input}", raw), this);
+            String response = Ollama.queryOllama("", model.get(), promptTemplate.get().replace("{input}", raw), this);
             if (response == null || response.isEmpty() || response.contains(ignoreOutKeyword.get())) return;
 
             smilerryan.ryanware.utils.SendChat.any(response);
-        }, "OllamaAnnoyerThread").start();
+        }, "AIAnnoyerThread").start();
     }
 
 }

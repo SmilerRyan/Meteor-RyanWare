@@ -69,7 +69,7 @@ public class TextOnly_AI_Chat_2 extends Module {
 
     public TextOnly_AI_Chat_2() {
         super(
-            RyanWare.CATEGORY_STANDARD,
+            RyanWare.CATEGORY_AI,
             RyanWare.modulePrefix_standard + "TextOnly-AI-Chat-2",
             "Uses TextOnly API with history and controlled output."
         );
