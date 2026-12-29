@@ -8,6 +8,8 @@
     "GameOptionsAccessor",
     "TitleScreenCreditsMixin",
     "ChatScreenMixin",
+    "ChatScreenAccessor",
+    "ClientSuggestionProviderMixin",
     "TextFieldWidgetAccessor",
     "MixinLocatorBarRenderer",
     "PlayerListHudMixin",

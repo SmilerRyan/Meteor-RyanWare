@@ -9,16 +9,23 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.components.EditBox;
 
 import smilerryan.ryanware.RyanWare;
+import smilerryan.ryanware.mixins.ChatScreenAccessor;
 import smilerryan.ryanware.modules_standard.Settings;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -68,10 +75,24 @@ public class OllamaSuggestions extends Module {
         .build()
     );
 
+    public enum SuggestionDisplay {
+        OVERLAY,
+        CHAT_SUGGESTIONS,
+        BOTH
+    }
+
+    private final Setting<SuggestionDisplay> suggestionDisplay = sgGeneral.add(
+        new EnumSetting.Builder<SuggestionDisplay>()
+            .name("show-where")
+            .description("Where to show the AI suggestions: text overlay, real Minecraft chat suggestions (use with Tab or click), or both.")
+            .defaultValue(SuggestionDisplay.BOTH)
+            .build()
+    );
+
     private final Setting<String> prompt = sgPrompt.add(new StringSetting.Builder()
         .name("prompt")
-        .description("Prompt sent to AI. Use {history_X} for X previous chat messages (e.g. {history_1}, {history_100}), {username} for the current player name and {input} for the chat message. Leave input empty for instant answers.")
-        .defaultValue("This is a minecraft chat log\nCurrent player name: {username}\n\n{history_10}\n\nExplain purely what options there are to say back with as little words as possible.\nUse the following as a hint if filled in: {input}")
+        .description("Prompt sent to AI. Use {history_X} for X previous chat messages (e.g. {history_1}, {history_100}), {username} for the current player name, {x}, {y}, {z} for your position, and {input} for the chat message. Remove the position placeholders to hide your position. Leave input empty for instant answers.")
+        .defaultValue("This is a Minecraft chat log.\nCurrent player name: {username}\nCurrent position: x={x}, y={y}, z={z}\n\n{history_10}\n\nSuggest short replies the current player can send to the latest chat message.\nWrite exactly one suggestion per line. No numbers, bullets, or quotes.\nEach suggestion must be a complete message ready to send.\nIf the hint below is not empty, every suggestion must start with the hint and finish it naturally.\nHint (may be empty): {input}")
         .build()
     );
 
@@ -82,6 +103,7 @@ public class OllamaSuggestions extends Module {
 
     private String lastInput = null;
     private String lastAppliedResponse = null;
+    private String lastSuggestionResponse = null;
 
     /**
      * Time when the current debounce period ends.
@@ -133,6 +155,7 @@ public class OllamaSuggestions extends Module {
         sentPrompt = "";
         response = "";
         lastAppliedResponse = null;
+        lastSuggestionResponse = null;
         debounceUntil = 0;
         instantDebounceUntil = 0;
         instantAnswerTriggered = false;
@@ -154,6 +177,7 @@ public class OllamaSuggestions extends Module {
         sentPrompt = "";
         response = "";
         lastAppliedResponse = null;
+        lastSuggestionResponse = null;
         debounceUntil = 0;
         instantDebounceUntil = 0;
         instantAnswerTriggered = false;
@@ -220,15 +244,24 @@ public class OllamaSuggestions extends Module {
             sentPrompt = "";
             response = "";
             lastAppliedResponse = null;
+            lastSuggestionResponse = null;
             debounceUntil = 0;
 
             return;
         }
 
+        EditBox field = getChatField(chatScreen);
+
+        if (field == null) {
+            return;
+        }
+
+        String input = field.getValue();
+
         /*
-         * Instant answer handling.
+         * Instant answer handling. Only trigger when the chat input is empty.
          */
-        if (instantAnswers.get() && !instantAnswerTriggered) {
+        if (instantAnswers.get() && !instantAnswerTriggered && input.isBlank()) {
             if (instantDebounceUntil == 0) {
 
                 // Start instant answer debounce when chat opens.
@@ -247,13 +280,17 @@ public class OllamaSuggestions extends Module {
             }
         }
 
-        EditBox field = getChatField(chatScreen);
-
-        if (field == null) {
-            return;
+        /*
+         * Refresh the real chat suggestions when the AI response changes.
+         */
+        if (usesChatSuggestions()) {
+            if (!Objects.equals(lastSuggestionResponse, response)) {
+                lastSuggestionResponse = response;
+                refreshChatSuggestions(chatScreen);
+            }
+        } else {
+            lastSuggestionResponse = null;
         }
-
-        String input = field.getValue();
 
         /*
          * Input changed - always trigger standard flow regardless
@@ -281,18 +318,29 @@ public class OllamaSuggestions extends Module {
             lastAppliedResponse = null;
 
             /*
-             * Cancel instant answer tracking since user started typing.
+             * Clear stale AI chat suggestions right away.
              */
-            instantAnswerTriggered = false;
+            if (usesChatSuggestions()) {
+                lastSuggestionResponse = "";
+                refreshChatSuggestions(chatScreen);
+            }
+
+            /*
+             * Stop instant answers while the user is typing, so the typed
+             * hint is not overwritten by an empty-input request.
+             */
             instantDebounceUntil = 0;
 
             /*
              * Empty input doesn't need an AI request.
              */
             if (input.isBlank()) {
+                instantAnswerTriggered = false;
                 debounceUntil = 0;
                 return;
             }
+
+            instantAnswerTriggered = true;
 
             /*
              * Start/restart debounce timer.
@@ -329,6 +377,176 @@ public class OllamaSuggestions extends Module {
         int currentRequest = requestId;
 
         requestOllama(input, currentRequest);
+    }
+
+    /**
+     * Adds AI completion words to the normal chat tab suggestions. Existing
+     * suggestions (like player names) are kept.
+     */
+    public static Collection<String> mergeChatSuggestions(Collection<String> existing) {
+        Modules modules = Modules.get();
+        if (modules == null) return null;
+
+        OllamaSuggestions module = modules.get(OllamaSuggestions.class);
+        if (module == null || !module.isActive()) return null;
+        if (!module.usesChatSuggestions()) return null;
+        if (!(Minecraft.getInstance().gui.screen() instanceof ChatScreen chatScreen)) return null;
+
+        List<String> lines = module.getSuggestionLines();
+        if (lines.isEmpty()) return null;
+
+        EditBox field = getChatField(chatScreen);
+        if (field == null) return null;
+
+        String value = field.getValue();
+        if (value == null || value.isBlank()) return null;
+
+        // Commands keep their normal command suggestions.
+        if (value.startsWith("/")) return null;
+
+        List<String> completions = module.buildCompletionSuffixes(value, lines);
+        if (completions.isEmpty()) return null;
+
+        Set<String> merged = new LinkedHashSet<>();
+
+        /*
+         * AI completions go first so they come before names when the game
+         * sorts suggestions that match what was typed.
+         */
+        merged.addAll(completions);
+
+        if (existing != null) {
+            merged.addAll(existing);
+        }
+
+        return merged;
+    }
+
+    /**
+     * Turns full AI messages into the text that completes the current word.
+     * For example, with "im bo" typed, the AI line "im bored" gives "bored".
+     */
+    private List<String> buildCompletionSuffixes(String value, List<String> lines) {
+        List<String> out = new ArrayList<>();
+
+        int lastWordStart = getLastWordIndex(value);
+        String prefix = value.substring(0, lastWordStart);
+
+        String lowerValue = value.toLowerCase(Locale.ROOT);
+        String lowerPrefix = prefix.toLowerCase(Locale.ROOT);
+
+        for (String line : lines) {
+            String lowerLine = line.toLowerCase(Locale.ROOT);
+            String completion;
+
+            if (!lowerValue.isEmpty() && lowerLine.startsWith(lowerValue)) {
+                completion = line.substring(value.length());
+            } else if (!lowerPrefix.isEmpty() && lowerLine.startsWith(lowerPrefix)) {
+                completion = line.substring(prefix.length());
+            } else {
+                completion = line;
+            }
+
+            completion = completion.stripLeading();
+
+            if (completion.isEmpty()) continue;
+            if (completion.length() > 250) completion = completion.substring(0, 250);
+            if (completion.equalsIgnoreCase(value)) continue;
+            if (out.contains(completion)) continue;
+
+            out.add(completion);
+
+            if (out.size() >= 20) break;
+        }
+
+        return out;
+    }
+
+    private static int getLastWordIndex(String value) {
+        if (value == null || value.isEmpty()) return 0;
+
+        int lastEnd = 0;
+        Matcher matcher = Pattern.compile("\\s+").matcher(value);
+
+        while (matcher.find()) {
+            lastEnd = matcher.end();
+        }
+
+        return lastEnd;
+    }
+
+    private void refreshChatSuggestions(ChatScreen chatScreen) {
+        if (!(chatScreen instanceof ChatScreenAccessor accessor)) return;
+
+        CommandSuggestions commandSuggestions = accessor.getCommandSuggestions();
+        if (commandSuggestions != null) {
+            commandSuggestions.updateCommandInfo();
+        }
+    }
+
+    private boolean usesOverlay() {
+        SuggestionDisplay display = suggestionDisplay.get();
+        return display == null || display == SuggestionDisplay.OVERLAY || display == SuggestionDisplay.BOTH;
+    }
+
+    private boolean usesChatSuggestions() {
+        SuggestionDisplay display = suggestionDisplay.get();
+        return display == SuggestionDisplay.CHAT_SUGGESTIONS || display == SuggestionDisplay.BOTH;
+    }
+
+    /**
+     * Turns the AI response into one clean suggestion per line.
+     */
+    private List<String> getSuggestionLines() {
+        List<String> lines = new ArrayList<>();
+
+        String text = response;
+        if (text == null || text.isBlank()) return lines;
+        if (text.startsWith("AI error:")) return lines;
+
+        for (String raw : text.replace("\r\n", "\n").replace('\r', '\n').split("\n")) {
+            String line = raw.trim();
+
+            line = line.replaceFirst("^(?:[-*\u2022]+\\s+|\\d+[.)]\\s+)", "").trim();
+
+            if (line.length() >= 2
+                && ((line.startsWith("\"") && line.endsWith("\""))
+                || (line.startsWith("'") && line.endsWith("'")))) {
+                line = line.substring(1, line.length() - 1).trim();
+            }
+
+            if (line.isEmpty()) continue;
+            if (line.length() > 250) line = line.substring(0, 250);
+
+            lines.add(line);
+
+            if (lines.size() >= 20) break;
+        }
+
+        return lines;
+    }
+
+    private static String formatCoord(double value) {
+        return String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    private String buildLocationString() {
+        if (mc.player == null) return "";
+
+        String dimension = "unknown";
+
+        if (mc.level != null) {
+            dimension = mc.level.dimension().identifier().toString();
+        }
+
+        return String.format(
+            Locale.ROOT,
+            "x=%.1f, y=%.1f, z=%.1f, dimension=%s",
+            mc.player.getX(),
+            mc.player.getY(),
+            mc.player.getZ(),
+            dimension
+        );
     }
 
     /**
@@ -419,11 +637,23 @@ public class OllamaSuggestions extends Module {
             ? mc.player.getName().getString()
             : (mc.getUser() != null ? mc.getUser().getName() : "");
 
+        String location = buildLocationString();
+        String px = formatCoord(mc.player != null ? mc.player.getX() : 0);
+        String py = formatCoord(mc.player != null ? mc.player.getY() : 0);
+        String pz = formatCoord(mc.player != null ? mc.player.getZ() : 0);
+
         String fullPrompt =
             replaceHistoryPlaceholder(
                 promptTemplate,
                 history
-            ).replace("{username}", username).replace("{input}", input);
+            ).replace("{username}", username).replace("{input}", input)
+            .replace("{x}", px)
+            .replace("{y}", py)
+            .replace("{z}", pz)
+            .replace("{location}", location)
+            .replace("{coords}", location);
+
+        final String finalPrompt = fullPrompt;
 
         /*
          * Show exactly what is being sent.
@@ -442,7 +672,7 @@ public class OllamaSuggestions extends Module {
                 String result = Ollama.queryOllama(
                     "",
                     model.get(),
-                    fullPrompt,
+                    finalPrompt,
                     this,
                     request
                 );
@@ -511,6 +741,10 @@ public class OllamaSuggestions extends Module {
         }
 
         if (!(mc.gui.screen() instanceof ChatScreen)) {
+            return;
+        }
+
+        if (!usesOverlay()) {
             return;
         }
 
@@ -617,7 +851,7 @@ public class OllamaSuggestions extends Module {
         }
     }
 
-    private EditBox getChatField(ChatScreen chatScreen) {
+    private static EditBox getChatField(ChatScreen chatScreen) {
         return (EditBox) chatScreen.children().stream()
             .filter(child -> child instanceof EditBox)
             .findFirst()
