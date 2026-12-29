@@ -168,6 +168,7 @@ public class RyanWare extends MeteorAddon {
         Modules.get().add(new AutoWalkHome());
         Modules.get().add(new BeehiveCoordLogger());
         Modules.get().add(new BritishChat());
+        Modules.get().add(new WinnieChat());
         Modules.get().add(new ChatEncryption());
         Modules.get().add(new ChatLogger());
         Modules.get().add(new ChatReplacer());
